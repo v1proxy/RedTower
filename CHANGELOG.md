@@ -14,6 +14,42 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
+## 0.15.0 – 2026-11-30
+
+**Mars, the cat feeder.** Red Tower's cat feeder runs on the local network through Tuya Local: fed with a tap or by
+voice, with its last meal and its status on the dashboard. A new module on the house; nothing on a built unit changes.
+
+### Added
+
+- `house/cat-feeder/README.md`: how to run a Tuya cat feeder locally in Home Assistant (on Red Tower a Frienhund
+  ACF180W-A with two bowls and two cameras, called Mars) and why Home Assistant's own Tuya integration can't (Tuya's
+  cloud lists no functions for its category, `kscwwsq`): the feeder on Home Assistant's network, Tuya Local from the
+  Marketplace, the Smart Life login by QR code, what its profile gives, voice, the dashboard, and the quirks (a problem
+  sensor that reads on until the feeder's first report, a feeding state it never sends, no video).
+- `house/cat-feeder/ha/feed_the_cats.yaml`: the Feed the cats script, one portion or the number given (1 to 12),
+  exposed to Assist. The guide has the line Red Tower's voice agent carries about it.
+- `house/cat-feeder/ha/dashboard-cards.yaml`: the Mars row on Home (Feed the cats, which asks before it feeds, Last
+  meal, Status) and the Mars tile with the Digital Twin's second floor, in the dashboard's own templates.
+- `README.md`: the cat feeder's section and its place in the layout.
+
+### Changed
+
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.15.0. The greenhouse panel itself is
+  unchanged, and `redtower-ui.js` stays 2.2.0.
+
+### On Red Tower, outside the repository
+
+- The feeder moved from the trusted Wi-Fi to the IoT one, where Home Assistant is, and Tuya Local 2026.11.1 runs it as
+  Mars in the Kitchen. The cards, the script and the voice agent's line are live in Home Assistant. Home Assistant's
+  own Tuya integration stays disabled.
+- Still to do: a DHCP reservation for the feeder, since Tuya Local does not follow a device to a new address.
+
+### Not included
+
+- Red Tower's dashboard module is newer than the 2.2.0 here: 2.1.3 and the alarm hold (Nov 24), `exclude_areas`
+  (Nov 26), the five zones and the car (2.4.0, Nov 28) and the camera window's sound (Nov 29) are live in Home
+  Assistant but not in the repository yet. The Mars cards need none of them.
+
 ## 0.14.0 – 2026-11-26
 
 **In and out, measured.** The IN/OUT tab's Heat and Light squares now read the house's own meters, and Data reads

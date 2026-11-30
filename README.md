@@ -6,7 +6,7 @@ An indoor greenhouse that an AI agent tends, written down so anyone can build
 one. It scales from a 600 mm closet bay to a 3 m room wall: build the size your
 space allows, with only the modules you want.
 
-![design version](https://img.shields.io/badge/design-0.14.0-1d4ed8)
+![design version](https://img.shields.io/badge/design-0.15.0-1d4ed8)
 [![license](https://img.shields.io/badge/license-MIT-5b6770)](LICENSE)
 
 [![Maag, the reference m build, rendered from the design's own 3D model](docs/booklets/cover.jpg)](docs/booklets/README.md)
@@ -249,6 +249,14 @@ alarm ring until the house is disarmed or silenced from the notification, a brea
 five seconds. [`house/dashboard/README.md`](house/dashboard/README.md) has the cards, the
 generator that draws the house, and the automations.
 
+## The cat feeder
+
+Mars, the house's cat feeder (a Frienhund with two bowls and two cameras, sold for the Smart Life
+app), runs on the local network through Tuya Local: Home Assistant's own Tuya integration finds
+it but gives it nothing to control. It is fed with a tap on Home, which asks first, or by voice
+("Hey Red, feed the cats"), and its last meal shows on Home and on the Digital Twin.
+[`house/cat-feeder/README.md`](house/cat-feeder/README.md) has the steps, the script and the cards.
+
 ---
 
 ## Layout
@@ -268,6 +276,8 @@ house/
                      the card patches, the card configuration, and the guide
   dashboard/         the Red Tower dashboard: its look and cards, the house in lines and the
                      generator that draws it, RedSec's alarm notification and siren
+  cat-feeder/        the cat feeder, local in Home Assistant through Tuya Local: the guide,
+                     the feed script and the dashboard cards
 greenhouse/
   esphome/           node firmware: tier nodes + utility node
   ha/                the interface: the Greenhouse panel card, the Jetson package, the view,

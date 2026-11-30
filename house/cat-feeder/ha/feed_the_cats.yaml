@@ -1,0 +1,29 @@
+# Feed the cats: drops food from Mars, the cat feeder (Tuya Local, Frienhund ACF180W-A).
+# Goes in scripts.yaml, or paste it as YAML into a new script (Settings > Automations & scenes > Scripts).
+# Change number.mars_manual_feed if your feeder has another name.
+# Expose the script to Assist for voice: "Hey Red, feed the cats".
+
+feed_the_cats:
+  alias: Feed the cats
+  description: >-
+    Dispenses dry food from Mars, the cat feeder in the kitchen, for the cats Phobos and Deimos.
+    One portion unless a number is given (1 to 12).
+  icon: mdi:cat
+  mode: single
+  fields:
+    portions:
+      name: Portions
+      description: How many portions to dispense, 1 to 12. Default 1.
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 12
+          step: 1
+          mode: box
+  sequence:
+    - action: number.set_value
+      target:
+        entity_id: number.mars_manual_feed
+      data:
+        value: "{{ [[ (portions | default(1) | int(1)), 1 ] | max, 12 ] | min }}"

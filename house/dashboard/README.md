@@ -5,7 +5,7 @@ square corners, and red only for security and emergencies. It is the house's def
 (`red-tower-new`), with six tabs: Home, Digital Twin, RedSec, IN/OUT (the house's inputs and outputs, called Consumption until
 Nov 24, 2026), Greenhouse and Remote.
 
-Everything here is one JavaScript module (`redtower-ui.js`, 2.2.0 in RedTower 0.14.0), a generator that draws
+Everything here is one JavaScript module (`redtower-ui.js`, 2.2.0 in RedTower 0.15.0), a generator that draws
 the house in lines from the same 3D model the Digital Twin tab shows, and the two automations that turn an alarm
 into a picture on the phone and the right sound on the siren.
 

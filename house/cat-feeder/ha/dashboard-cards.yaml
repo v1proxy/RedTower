@@ -1,0 +1,46 @@
+# Mars on the Red Tower dashboard, in the dashboard's own button-card templates
+# (rt_header, rt_action, rt_metric: house/dashboard/README.md).
+# The dashboard itself lives in Home Assistant (storage mode): paste these in its raw configuration editor.
+
+# Home view: in the grid layout's cards, after the Robotics row (Sagan) and before Security.
+- type: custom:button-card
+  template: rt_header
+  name: Mars
+  view_layout:
+    grid-column: 1 / -1
+- type: custom:button-card
+  template: rt_action
+  name: Feed the cats
+  variables:
+    sub: "Tap: 1 portion"
+  tap_action:
+    action: call-service
+    service: script.feed_the_cats
+    confirmation:
+      text: Give Phobos and Deimos 1 portion?
+  view_layout:
+    grid-column: span 2
+- type: custom:button-card
+  template: rt_metric
+  entity: sensor.mars_last_feed
+  name: Last meal
+  variables:
+    first: true
+    value: >-
+      [[[ const n = Number(entity && entity.state); return (entity && !isNaN(n) && entity.state !== '')
+      ? n + (n === 1 ? ' portion' : ' portions') : 'None yet'; ]]]
+- type: custom:button-card
+  template: rt_metric
+  entity: binary_sensor.mars_problem
+  name: Status
+
+# Digital Twin view: with the second floor's tiles (rt_floor 1), after the iPad plug.
+- type: custom:button-card
+  template: rt_metric
+  entity: sensor.mars_last_feed
+  name: Mars
+  variables:
+    rt_floor: 1
+    value: >-
+      [[[ const n = Number(entity && entity.state); return (entity && !isNaN(n) && entity.state !== '')
+      ? n + (n === 1 ? ' portion' : ' portions') : 'None yet'; ]]]
