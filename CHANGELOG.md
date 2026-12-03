@@ -14,6 +14,41 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
+## 0.16.0 – 2026-12-02
+
+**redrig, the agent rig, in Home Assistant.** Red Tower's always-on agent machine reports its tokens, its Claude
+cost, its GPU and whether it is paused to Home Assistant, and backs itself up to Home Assistant's disk. A new module
+on the house; nothing on a built unit changes.
+
+### Added
+
+- `house/redrig/README.md`: how Home Assistant reads the rig: the JSON the rig answers, reaching it over Tailscale
+  from the IoT network, and the package installed without touching `configuration.yaml`. Also the two Home Assistant
+  settings the rig's nightly backup depends on: the Samba share mounted by Home Assistant's LAN address, since the
+  Samba add-on drops clients that arrive over Tailscale, and Share folder kept out of Home Assistant's own backups.
+- `house/redrig/ha/redrig.yaml`: the rig's 16 entities as a package, from one RESTful source every 30 seconds: the
+  local model's tokens and requests (all time and today), Claude's tokens (all time and today) and cost in USD (today
+  and all time), the GPU's temperature, load and memory, the renders running, and paused. The rig's address is left
+  for you to fill in.
+- `README.md`: the rig's section and its place in the layout.
+
+### Changed
+
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.16.0. The greenhouse panel itself is
+  unchanged, and `redtower-ui.js` stays 2.2.0.
+
+### On Red Tower, outside the repository
+
+- The package is live in Home Assistant as `packages/redrig.yaml`, reading the rig over Tailscale, and all 16
+  entities report. The rig is wired on the trusted network for now and moves to IoT when its Wi-Fi card arrives.
+- The rig's nightly backup to the Yellow's Samba share is set up on the rig.
+
+### Not included
+
+- The rig's gateway (what answers `/rig/stats`) and its backup scripts live on the rig, not in the repository yet.
+- Red Tower's dashboard module is still newer than the 2.2.0 here (see 0.15.0), and the Mars Status card's
+  "No report yet" wording (Nov 30) is live in Home Assistant but not in the repository yet.
+
 ## 0.15.0 – 2026-11-30
 
 **Mars, the cat feeder.** Red Tower's cat feeder runs on the local network through Tuya Local: fed with a tap or by

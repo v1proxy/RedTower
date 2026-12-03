@@ -1,0 +1,87 @@
+# redrig, the agent rig: its stats in Home Assistant, as a package.
+# Copy into Home Assistant's packages folder, replace RIG_TAILSCALE_IP with the rig's
+# Tailscale address (tailscale ip -4 on the rig), then restart Home Assistant.
+# Tailscale, because Home Assistant on the IoT network can't open connections into the
+# trusted one, and the rig's Tailscale address stays the same wherever it is plugged in.
+rest:
+  - resource: http://RIG_TAILSCALE_IP:11434/rig/stats
+    scan_interval: 30
+    timeout: 15
+    sensor:
+      # Local model (Ollama on redrig)
+      - name: redrig tokens in
+        unique_id: redrig_tokens_in_total
+        value_template: "{{ value_json.all_time.tokens_in }}"
+        unit_of_measurement: tokens
+        state_class: total_increasing
+      - name: redrig tokens out
+        unique_id: redrig_tokens_out_total
+        value_template: "{{ value_json.all_time.tokens_out }}"
+        unit_of_measurement: tokens
+        state_class: total_increasing
+      - name: redrig LLM requests
+        unique_id: redrig_requests_total
+        value_template: "{{ value_json.all_time.requests }}"
+        state_class: total_increasing
+      - name: redrig tokens in today
+        unique_id: redrig_tokens_in_today
+        value_template: "{{ value_json.today.tokens_in }}"
+        unit_of_measurement: tokens
+      - name: redrig tokens out today
+        unique_id: redrig_tokens_out_today
+        value_template: "{{ value_json.today.tokens_out }}"
+        unit_of_measurement: tokens
+      # Claude on redrig
+      - name: redrig Claude tokens in
+        unique_id: redrig_claude_tokens_in_total
+        value_template: "{{ value_json.claude.all_time.tokens_in }}"
+        unit_of_measurement: tokens
+        state_class: total_increasing
+      - name: redrig Claude tokens out
+        unique_id: redrig_claude_tokens_out_total
+        value_template: "{{ value_json.claude.all_time.tokens_out }}"
+        unit_of_measurement: tokens
+        state_class: total_increasing
+      - name: redrig Claude tokens in today
+        unique_id: redrig_claude_tokens_in_today
+        value_template: "{{ value_json.claude.today.tokens_in }}"
+        unit_of_measurement: tokens
+      - name: redrig Claude tokens out today
+        unique_id: redrig_claude_tokens_out_today
+        value_template: "{{ value_json.claude.today.tokens_out }}"
+        unit_of_measurement: tokens
+      - name: redrig Claude cost today
+        unique_id: redrig_claude_cost_today
+        value_template: "{{ value_json.claude.today.cost_usd }}"
+        unit_of_measurement: USD
+        device_class: monetary
+      - name: redrig Claude cost
+        unique_id: redrig_claude_cost_total
+        value_template: "{{ value_json.claude.all_time.cost_usd }}"
+        unit_of_measurement: USD
+        device_class: monetary
+        state_class: total
+      # GPU and renders
+      - name: redrig GPU temperature
+        unique_id: redrig_gpu_temp
+        value_template: "{{ value_json.gpu.temp_c }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+      - name: redrig GPU load
+        unique_id: redrig_gpu_util
+        value_template: "{{ value_json.gpu.util_pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+      - name: redrig GPU memory used
+        unique_id: redrig_gpu_mem
+        value_template: "{{ value_json.gpu.mem_used_mib }}"
+        unit_of_measurement: MiB
+        state_class: measurement
+      - name: redrig renders running
+        unique_id: redrig_renders
+        value_template: "{{ value_json.renders_running }}"
+    binary_sensor:
+      - name: redrig paused
+        unique_id: redrig_paused
+        value_template: "{{ value_json.paused }}"
