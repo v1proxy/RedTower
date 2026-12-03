@@ -5,7 +5,7 @@ square corners, and red only for security and emergencies. It is the house's def
 (`red-tower-new`), with six tabs: Home, Digital Twin, RedSec, IN/OUT (the house's inputs and outputs, called Consumption until
 Nov 24, 2026), Greenhouse and Remote.
 
-Everything here is one JavaScript module (`redtower-ui.js`, 2.2.0 in RedTower 0.16.0), a generator that draws
+Everything here is one JavaScript module (`redtower-ui.js`, 2.3.0 in RedTower 0.17.0), a generator that draws
 the house in lines from the same 3D model the Digital Twin tab shows, and the two automations that turn an alarm
 into a picture on the phone and the right sound on the siren.
 
@@ -40,7 +40,7 @@ house/dashboard/
    (`axo-v0..7.svg`, `axo-layout.json`) beside `redtower-ui.js`.
 3. Fonts: IBM Plex (SIL Open Font License) in `/config/www/redtower-ui/fonts/`, as `IBMPlexSans-Light`,
    `-Regular`, `-Medium`, `-SemiBold` and `IBMPlexMono-Regular`, `-Medium`, all `.woff2`.
-4. Settings > Dashboards > Resources: `/local/redtower-ui/redtower-ui.js?v=2.2.0`, JavaScript module. Bump `?v=`
+4. Settings > Dashboards > Resources: `/local/redtower-ui/redtower-ui.js?v=2.3.0`, JavaScript module. Bump `?v=`
    on every change; a phone picks up a new resource on a full reload (pull down to refresh).
 5. Build the views with layout-card grids (four columns, two at 1000 px or less) and button-card templates; the
    templates call `window.rt` (`kind`, `dim`, `value`, `sub`, `actionSub`, `arrow`) for the dot, the dimming and
@@ -105,9 +105,18 @@ hatched and says why. Every source is an option, so the card works with other en
 | Electricity | the whole home's draw, split by circuit inside its square | `electricity`, `circuits` (Emporia) |
 | Data | download plus upload, in Mbit/s, from the router (below) | `data`: the download and upload speed sensors |
 | Water, Gas | nothing yet: no meters | |
-| Compute | whether Maag's agents are running | `compute` |
+| Compute | the cores that Claude and its jobs keep busy, summed, split by machine inside its square (below) | `machines`: `[sensor, name]` pairs (`sensor.redrig_compute`, redrig; `sensor.laptop_compute`, Laptop); `compute`: Maag's status, when no machine is set |
 | Heat | the AC circuit's watts, and whether the thermostats are heating, cooling or idle (`hvac_action`) | `heat` (`sensor.ac_power_minute_average`), `climates` (the two thermostats) |
 | Light | the ground floor lights' watts, and the level of each dimmable lamp | `light` (`sensor.1st_floor_light_power_minute_average`), `lamps` (`light.vega`, the kitchen's pendant) |
+
+Compute reads the machines' trackers ([`../redrig`](../redrig/README.md) has both sensors): each sensor's state is
+the cores busy (a machine's CPU use by Claude and its jobs, of all its threads, times its threads), its attributes
+the rest (`live`, `cpu_pct`, `threads`, `gpu_pct`, `mem_gb`, `tasks`, `top`, and `home` for a machine that travels).
+A machine counts while it reports and, if it has a `home` attribute, while that is true; the others are named under
+the tile ("Laptop away", "not reporting", "not linked yet"). Two or more machines sit side by side inside the square,
+each at least 64 px across so its name stays readable, the rest of the width by cores; each shows its cores and its
+CPU and GPU. With one machine the tile reads its figures in words. A machine that idles shows 0.0: Claude's own work
+runs in the cloud, so only what a machine runs itself (renders, a local model, scripts) keeps its cores busy.
 
 Data comes from the router through Home Assistant's UPnP/IGD integration, which reads its traffic counters. Red
 Tower's router is pfSense, and its card sets `data: [sensor.redwall_download_speed, sensor.redwall_upload_speed]`

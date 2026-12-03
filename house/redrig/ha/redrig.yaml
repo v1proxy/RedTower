@@ -81,6 +81,16 @@ rest:
       - name: redrig renders running
         unique_id: redrig_renders
         value_template: "{{ value_json.renders_running }}"
+      # Compute: what the rig's tracker counts (Claude and the rig's jobs), for the dashboard's IN/OUT.
+      # The state is the cores they keep busy; the attributes, the rest of the tracker block.
+      - name: redrig compute
+        unique_id: redrig_compute
+        value_template: "{{ value_json.tracker.cores }}"
+        availability: "{{ value_json is mapping and value_json.tracker is mapping }}"
+        unit_of_measurement: cores
+        state_class: measurement
+        json_attributes_path: "$.tracker"
+        json_attributes: [live, age_s, cpu_pct, threads, gpu_pct, mem_gb, mem_pct, procs, tasks, control, top]
     binary_sensor:
       - name: redrig paused
         unique_id: redrig_paused

@@ -20,9 +20,13 @@
  * 2.2.0 (Nov 26): In and out measures Heat (the AC circuit's watts, and whether the thermostats are heating, cooling
  *    or idle) and Light (the ground floor lights' watts, and the level of each dimmable lamp, the Vega pendant);
  *    new options heat, climates, light and lamps.
+ * 2.3.0 (Dec 3): In and out's Compute is measured: the cores that Claude and its jobs keep busy, from the Claude
+ *    Process Tracker's numbers (option machines: [sensor, name], each sensor's state the cores busy), split by
+ *    machine inside its square like Electricity by circuit; a machine whose sensor says home: false (a laptop out
+ *    of the house) is left out and named under the tile.
  */
 (() => {
-  const VERSION = "2.2.0";
+  const VERSION = "2.3.0";
   const DASH = "/red-tower-new";
   const BASE = "/local/redtower-ui/";
   const C = { ground: "#000000", raised: "#111113", rule: "#2A2C30", line: "#45474D", strong: "#C9CBCF", ink: "#F3F1EC",
@@ -790,6 +794,14 @@
     }
     return out;
   }
+  // A few parts side by side along the longer side, each at least 64 px across (34 down) and the rest by weight, so every
+  // name stays readable (In and out's machines; circuits use squarify)
+  function slices(items, w, h) {
+    const across = w >= h, along = across ? w : h, n = items.length, tot = items.reduce((a, x) => a + x.w, 0) || 1;
+    const m = Math.min(across ? 64 : 34, along / n), rest = along - m * n, out = {}; let p = 0;
+    for (const x of items.slice().sort((a, b) => b.w - a.w)) { const z = m + rest * x.w / tot; out[x.name] = across ? [p, 0, z, h] : [0, p, w, z]; p += z; }
+    return out;
+  }
   const cornerTicks = (color, size = 12) => ["top:0;left:0;border-top", "top:0;right:0;border-top", "bottom:0;left:0;border-bottom", "bottom:0;right:0;border-bottom"]
     .map((p, i) => `<span aria-hidden="true" style="position:absolute;${p.split(";").slice(0, 2).join(";")};width:${size}px;height:${size}px;${p.split(";")[2]}:1px solid ${color};border-${i % 2 ? "right" : "left"}:1px solid ${color}"></span>`).join("");
 
@@ -1195,13 +1207,17 @@
   const MW = 1687, MH = 2029;
   class RtIO extends RtCard {
     defaults() { return { electricity: "sensor.redmonitor_power_minute_average", data: ["sensor.cgm4331com_download_speed", "sensor.cgm4331com_upload_speed"],
-      compute: ["sensor.greenhouse_llm_status", "sensor.greenhouse_supervisor_status"], heat: "sensor.ac_power_minute_average", climates: ["climate.kitchen_thermostat", "climate.ground_floor_thermostat"], light: ["sensor.1st_floor_light_power_minute_average"], lamps: ["light.vega"],
+      compute: ["sensor.greenhouse_llm_status", "sensor.greenhouse_supervisor_status"],
+      // Compute by machine, from the Claude Process Tracker: [sensor, name]. Each sensor's state is the cores it keeps busy;
+      // its attributes give live, cpu_pct (of its threads), gpu_pct, mem_gb, tasks, top, and home (false: out of the house)
+      machines: [["sensor.redrig_compute", "redrig"], ["sensor.laptop_compute", "Laptop"]],
+      heat: "sensor.ac_power_minute_average", climates: ["climate.kitchen_thermostat", "climate.ground_floor_thermostat"], light: ["sensor.1st_floor_light_power_minute_average"], lamps: ["light.vega"],
       // Electricity split by circuit (Emporia), inside its square; "Other" is what no circuit meters
       circuits: [["sensor.ac_power_minute_average", "AC"], ["sensor.living_power_minute_average", "Living"], ["sensor.kitchen_power_minute_average", "Kitchen"],
         ["sensor.studio_power_minute_average", "Studio"], ["sensor.1st_floor_light_power_minute_average", "Ground floor light"], ["sensor.car_power_minute_average", "Polestar"],
         ["sensor.w_d_power_minute_average", "Washer and dryer"], ["sensor.dishwasher_power_minute_average", "Dishwasher"], ["sensor.plants_power_minute_average", "Plants"],
         ["sensor.balance_power_minute_average", "Other"]] }; }
-    watch() { return [this._c.electricity, ...this._c.data, ...this._c.compute, ...this._c.circuits.map(c => c[0]), this._c.heat, ...this._c.climates, ...this._c.light, ...this._c.lamps]; }
+    watch() { return [this._c.electricity, ...this._c.data, ...this._c.compute, ...(this._c.machines || []).map(m => m[0]), ...this._c.circuits.map(c => c[0]), this._c.heat, ...this._c.climates, ...this._c.light, ...this._c.lamps]; }
     css() { return `
       .tree { position: absolute; top: 0; }
       .tree > div { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
@@ -1212,11 +1228,30 @@
       const dl = num(h.states[c.data[0]]), ul = num(h.states[c.data[1]]);
       const comp = c.compute.map(e => h.states[e]).filter(Boolean);
       const compOn = comp.some(s => ["running", "online", "ok", "on"].includes(s.state));
+      // Compute by machine (the tracker's numbers): a machine counts while it reports and, if it travels, while it is home
+      const mach = (c.machines || []).map(([e, n]) => { const s = h.states[e], a = (s && s.attributes) || {}, v = num(s);
+        const live = v != null && a.live !== false, home = a.home !== false;
+        return { name: n, a, cores: v || 0, on: live && home, why: !s ? "not linked yet" : !live ? "not reporting" : !home ? "away" : "" }; });
+      const mOn = mach.filter(m => m.on), cores = mOn.reduce((p, m) => p + m.cores, 0);
+      const pc = x => (x == null || !isFinite(x) ? "?" : Math.round(x) + "%");
+      const notes = mach.filter(m => !m.on).map(m => m.name + " " + m.why).concat(compOn ? ["Maag's agents running"] : []);
+      const tail = notes.length ? "; " + notes.join(", ") : "";
+      const mParts = mOn.map(m => ({ name: m.name, w: Math.max(m.cores, cores * 0.15, 0.01), v: fix(m.cores, 1), u: "cores",
+        sub: "CPU " + pc(m.a.cpu_pct) + " \u00b7 GPU " + pc(m.a.gpu_pct),
+        title: m.name + ": " + fix(m.cores, 1) + " cores busy (" + pc(m.a.cpu_pct) + " of " + (m.a.threads || "?") + " threads), GPU " + pc(m.a.gpu_pct)
+          + (m.a.mem_gb != null ? ", " + fix(m.a.mem_gb, 1) + " GB" : "") + (m.a.tasks != null ? ", " + m.a.tasks + " tasks" : "") + (m.a.top ? ", busiest: " + m.a.top : "") }));
+      const compute = mOn.length
+        ? { name: "Compute", value: fix(cores, 1), unit: "cores", weight: mOn.length > 1 ? 6 : 3, parts: mOn.length > 1 ? mParts : null, slice: true,
+            srcShort: "Tracker, by machine" + tail,
+            src: "Tracker: " + (mOn.length > 1 ? mOn.map(m => m.name + " " + fix(m.cores, 1)).join(", ")
+              : mOn[0].name + ", CPU " + pc(mOn[0].a.cpu_pct) + ", GPU " + pc(mOn[0].a.gpu_pct) + (mOn[0].a.top ? ", " + mOn[0].a.top : "")) + tail }
+        : mach.length ? { name: "Compute", src: "Tracker: " + notes.join(", "), state: "Not reporting" }
+        : { name: "Compute", src: compOn ? "Maag's agents, running" : "Maag's agents, offline", state: compOn ? "Running" : "Offline" };
       const circ = c.circuits.map(([e, n]) => ({ name: n, w: num(h.states[e]) })).filter(x => x.w != null && x.w >= 5).sort((p, q) => q.w - p.w);
       const IN = [{ name: "Electricity", value: el == null ? null : fix(el / 1000, 2), unit: "kW", src: "Emporia, whole home, by circuit", circuits: circ, weight: circ.length ? 6 : 3 },
         dl != null ? { name: "Data", value: fix((dl + (ul || 0)) * 8 / 1000, 1), unit: "Mbit/s", src: "Gateway, down and up" } : { name: "Data", src: "No meter yet (the gateway is a bridge)" },
         { name: "Water", src: "No meter yet" }, { name: "Gas", src: "No meter yet" }];
-      const OUT = [{ name: "Compute", src: compOn ? "Maag's agents, running" : "Maag's agents, offline", state: compOn ? "Running" : "Offline" },
+      const OUT = [compute,
         (() => { const w = num(h.states[c.heat]); const a = c.climates.map(e => h.states[e] && h.states[e].attributes.hvac_action).filter(Boolean); const t = a.includes("cooling") ? "cooling" : a.includes("heating") ? "heating" : "thermostats idle"; return w == null ? { name: "Heat", src: "No sensor yet" } : { name: "Heat", value: Math.round(w), unit: "W", src: "AC circuit, " + t }; })(), (() => { const ws = c.light.map(e => num(h.states[e])).filter(x => x != null); const l = c.lamps.map(e => h.states[e]).filter(Boolean).map(s => (s.attributes.friendly_name || s.entity_id) + " " + (s.state === "on" ? (s.attributes.brightness != null ? Math.round(s.attributes.brightness / 2.55) + "%" : "on") : "off")); return ws.length ? { name: "Light", value: Math.round(ws.reduce((p, q) => p + q, 0)), unit: "W", src: "Ground floor lights" + (l.length ? ", " + l.join(", ") : "") } : { name: "Light", src: "No sensor yet" }; })()];
       const [tw, th, hw, gap] = wide ? [Math.min(470, (W - 26 - 120 - 120) / 2), 250, 120, 60] : [Math.max(96, (W - 26 - 58 - 30) / 2), 176, 58, 15];
       const inner = 2 * tw + hw + 2 * gap, left = Math.max(0, (W - 26 - inner) / 2), hx = left + tw + gap, cy = th / 2, hh = hw * MH / MW;
@@ -1227,16 +1262,18 @@
           let body, bg;
           if (it.value != null) {
             const pad = rw > 70 ? [8, 10] : [6, 7], head = wide ? 66 : 50, iw = rw - 2 - 2 * pad[1], ih = rh - 2 - 2 * pad[0] - head;
-            if (it.circuits && it.circuits.length && iw > 90 && ih > 40) {
-              // the circuits as a treemap inside the square, by what each draws now
-              const cr = squarify(it.circuits.map(x => [x.name, x.w]), 0, 0, iw, ih);
-              const cells = it.circuits.map((x, k) => { const [cx_, cy_, cw_, ch_] = cr[x.name];
-                const txt = cw_ > 58 && ch_ > 30 ? `<div class="lab" style="font-size:9px;line-height:1.2;color:${C.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</div><div style="font:300 12px/1.2 ${SANS};color:${C.ink}">${Math.round(x.w)}<span style="font-size:10px;color:${C.muted};margin-left:2px">W</span></div>`
-                  : cw_ > 34 && ch_ > 16 ? `<div style="font:300 10px/1.2 ${SANS};color:${C.ink}">${Math.round(x.w)}</div>` : "";
-                return `<div title="${esc(x.name)}: ${Math.round(x.w)} W" style="position:absolute;box-sizing:border-box;overflow:hidden;left:${cx_.toFixed(1)}px;top:${cy_.toFixed(1)}px;width:${Math.max(0, cw_ - 2).toFixed(1)}px;height:${Math.max(0, ch_ - 2).toFixed(1)}px;background:${C.tile[k % 2 ? 1 : 2]};padding:${cw_ > 58 && ch_ > 30 ? "4px 5px" : "2px 3px"}">${txt}</div>`; }).join("");
-              body = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><div class="lab" style="color:${C.ink}">${esc(it.name)}</div><div class="meta" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.src)}</div></div>`
+            const pp = it.parts || (it.circuits && it.circuits.map(x => ({ name: x.name, w: x.w, v: Math.round(x.w), u: "W" })));
+            if (pp && pp.length && iw > 90 && ih > 40) {
+              // the parts as a treemap inside the square: circuits by what each draws now, machines by the cores each keeps busy
+              const cr = it.slice ? slices(pp, iw, ih) : squarify(pp.map(x => [x.name, x.w]), 0, 0, iw, ih);
+              const cells = pp.map((x, k) => { const [cx_, cy_, cw_, ch_] = cr[x.name];
+                const txt = cw_ > 58 && ch_ > 30 ? `<div class="lab" style="font-size:9px;line-height:1.2;color:${C.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</div><div style="font:300 12px/1.2 ${SANS};color:${C.ink}">${x.v}<span style="font-size:10px;color:${C.muted};margin-left:2px">${esc(x.u)}</span></div>`
+                    + (x.sub && ch_ > 48 ? `<div class="meta" style="font-size:9px;line-height:1.25;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.sub)}</div>` : "")
+                  : cw_ > 34 && ch_ > 16 ? `<div style="font:300 10px/1.2 ${SANS};color:${C.ink}">${x.v}</div>` : "";
+                return `<div title="${esc(x.title || x.name + ": " + x.v + " " + x.u)}" style="position:absolute;box-sizing:border-box;overflow:hidden;left:${cx_.toFixed(1)}px;top:${cy_.toFixed(1)}px;width:${Math.max(0, cw_ - 2).toFixed(1)}px;height:${Math.max(0, ch_ - 2).toFixed(1)}px;background:${C.tile[k % 2 ? 1 : 2]};padding:${cw_ > 58 && ch_ > 30 ? "4px 5px" : "2px 3px"}">${txt}</div>`; }).join("");
+              body = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><div class="lab" style="color:${C.ink}">${esc(it.name)}</div><div class="meta" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.srcShort || it.src)}</div></div>`
                 + `<div style="font:300 ${wide ? 30 : 22}px/1.05 ${SANS};color:${C.ink};white-space:nowrap;margin-top:6px">${it.value}<span style="font-size:${wide ? 13 : 11}px;color:${C.muted};margin-left:3px">${esc(it.unit)}</span></div>`
-                + `<div role="img" aria-label="Electricity by circuit" style="position:relative;margin-top:auto;width:${iw.toFixed(1)}px;height:${ih.toFixed(1)}px">${cells}</div>`;
+                + `<div role="img" aria-label="${esc(it.name)} by ${it.parts ? "machine" : "circuit"}" style="position:relative;margin-top:auto;width:${iw.toFixed(1)}px;height:${ih.toFixed(1)}px">${cells}</div>`;
             } else {
               body = `<div class="lab" style="color:${C.ink}">${esc(it.name)}</div><div style="margin-top:auto;font:300 ${wide ? 30 : 22}px/1.05 ${SANS};color:${C.ink};white-space:nowrap">${it.value}<span style="font-size:${wide ? 13 : 11}px;color:${C.muted};margin-left:3px">${esc(it.unit)}</span></div>`
                 + `<div class="meta" style="font-size:10px;margin-top:4px;line-height:1.35">${esc(it.src)}</div>`;
@@ -1258,7 +1295,7 @@
         + tree(IN, left, "What comes in") + tree(OUT, left + tw + gap * 2 + hw, "What goes out")
         + `<svg aria-label="Red Tower as two plain volumes" role="img" viewBox="0 0 ${MW} ${MH}" style="position:absolute;left:${hx.toFixed(1)}px;top:${(cy - hh / 2).toFixed(1)}px;width:${hw}px;height:${hh.toFixed(1)}px">${MASS}</svg>`
         + `<svg aria-hidden="true" width="${svgW}" height="${th}" style="position:absolute;left:0;top:0">${arrow(left + tw + 3, cy, hx - 3)}${arrow(hx + hw + 3, cy, hx + hw + gap - 3)}</svg>`
-        + `</div><div class="meta" style="margin-top:10px">Big tiles: measured (Electricity split by circuit, by what each draws now). Hatched: no meter yet, or offline.</div></div>`;
+        + `</div><div class="meta" style="margin-top:10px">Big tiles: measured (Electricity by circuit, by what each draws now; Compute by machine, in cores kept busy). Hatched: no meter yet, or offline.</div></div>`;
     }
   }
 

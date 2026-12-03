@@ -1,0 +1,19 @@
+# The laptop's Claude compute, for the dashboard's IN/OUT, from a tracker that answers each machine's numbers (on
+# Red Tower, the Claude Process Tracker app's read-only ha.php). The rig's own come from its gateway (redrig.yaml),
+# so this package reads the laptop. Replace TRACKER_HOST, and put the tracker's read key in secrets.yaml as
+# tracker_read_key.
+rest:
+  - resource: https://TRACKER_HOST/rig/ha.php
+    headers:
+      X-Rig-Read: !secret tracker_read_key
+    scan_interval: 30
+    timeout: 15
+    sensor:
+      - name: Laptop compute
+        unique_id: laptop_compute
+        value_template: "{{ value_json.laptop.cores }}"
+        availability: "{{ value_json is mapping and value_json.laptop is mapping }}"
+        unit_of_measurement: cores
+        state_class: measurement
+        json_attributes_path: "$.laptop"
+        json_attributes: [live, age_s, cpu_pct, threads, gpu_pct, mem_gb, mem_pct, procs, tasks, control, top, home]

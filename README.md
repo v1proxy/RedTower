@@ -6,7 +6,7 @@ An indoor greenhouse that an AI agent tends, written down so anyone can build
 one. It scales from a 600 mm closet bay to a 3 m room wall: build the size your
 space allows, with only the modules you want.
 
-![design version](https://img.shields.io/badge/design-0.16.0-1d4ed8)
+![design version](https://img.shields.io/badge/design-0.17.0-1d4ed8)
 [![license](https://img.shields.io/badge/license-MIT-5b6770)](LICENSE)
 
 [![Maag, the reference m build, rendered from the design's own 3D model](docs/booklets/cover.jpg)](docs/booklets/README.md)
@@ -262,8 +262,9 @@ it but gives it nothing to control. It is fed with a tap on Home, which asks fir
 redrig, Red Tower's always-on Ubuntu machine, runs Claude and a local model for the house's tasks and agents.
 Home Assistant reads it over Tailscale every 30 seconds: tokens and cost for Claude and for the local model, the
 GPU, the renders running, and whether the rig is paused. Every night the rig backs itself up to Home Assistant's
-disk. [`house/redrig/README.md`](house/redrig/README.md) has the sensors, what the rig has to answer for them, and
-the two Home Assistant settings the backup depends on.
+disk. The rig and the laptop also feed the dashboard's Compute, in IN/OUT: the cores that Claude and its jobs keep
+busy on each, the laptop only while it is home. [`house/redrig/README.md`](house/redrig/README.md) has the sensors,
+what the rig has to answer for them, and the two Home Assistant settings the backup depends on.
 
 ---
 
@@ -286,7 +287,7 @@ house/
                      generator that draws it, RedSec's alarm notification and siren
   cat-feeder/        the cat feeder, local in Home Assistant through Tuya Local: the guide,
                      the feed script and the dashboard cards
-  redrig/            the agent rig in Home Assistant: the guide and the sensors package
+  redrig/            the agent rig in Home Assistant: the guide, the sensors package and the laptop's compute
 greenhouse/
   esphome/           node firmware: tier nodes + utility node
   ha/                the interface: the Greenhouse panel card, the Jetson package, the view,

@@ -20,9 +20,13 @@
  * 2.2.0 (Nov 26): In and out measures Heat (the AC circuit's watts, and whether the thermostats are heating, cooling
  *    or idle) and Light (the ground floor lights' watts, and the level of each dimmable lamp, the Vega pendant);
  *    new options heat, climates, light and lamps.
+ * 2.3.0 (Dec 3): In and out's Compute is measured: the cores that Claude and its jobs keep busy, from the Claude
+ *    Process Tracker's numbers (option machines: [sensor, name], each sensor's state the cores busy), split by
+ *    machine inside its square like Electricity by circuit; a machine whose sensor says home: false (a laptop out
+ *    of the house) is left out and named under the tile.
  */
 (() => {
-  const VERSION = "2.2.0";
+  const VERSION = "2.3.0";
   const DASH = "/red-tower-new";
   const BASE = "/local/redtower-ui/";
   const C = { ground: "#000000", raised: "#111113", rule: "#2A2C30", line: "#45474D", strong: "#C9CBCF", ink: "#F3F1EC",

@@ -14,6 +14,50 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
+## 0.17.0 – 2026-12-03
+
+**Compute in IN/OUT.** The dashboard's In and out card measures what goes out as compute: the cores that Claude and
+its jobs keep busy, on the rig and on the laptop (the laptop only while it is home), from each machine's tracker, split
+by machine like Electricity by circuit. A new capability; nothing on a built unit changes.
+
+### Added
+
+- `house/redrig/ha/tracker.yaml`: the laptop's compute (`sensor.laptop_compute`), read every 30 seconds from the
+  tracker app's read-only page, with its key in `secrets.yaml`. The page answers each machine's figures and whether
+  the laptop is home (its last report came from the same public address as the rig's).
+- `house/redrig/ha/redrig.yaml`: a 17th entity, `sensor.redrig_compute`: the cores that Claude and the rig's jobs keep
+  busy, with the tracker's other figures (CPU and GPU %, threads, memory, tasks, the busiest project) as attributes,
+  from the new `tracker` block of `/rig/stats`.
+- `house/redrig/README.md`, section 6, Compute: what both sensors read, what the `tracker` block and the laptop's page
+  answer, and why a machine where Claude only waits reads close to 0.
+
+### Changed
+
+- `redtower-ui.js` 2.3.0 (`src/rt-cards.js`, `rt-io-card`): Compute is measured. New option `machines` (`[sensor,
+  name]` pairs, redrig and Laptop by default): the cores busy, summed, and with two or more machines a cell each inside
+  the square (at least 64 px across, the rest by cores) with its cores, CPU and GPU. A machine counts while it reports
+  and, if it travels, while it is home; the others are named under the tile. With no machine set, the tile shows
+  Maag's status as before. Electricity renders exactly as in 2.2.0 (its circuits go through the same, generalised
+  code). Resource `?v=2.3.0`.
+- `house/dashboard/README.md`: In and out's Compute and the `machines` option. `README.md`: the rig's section.
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.17.0. The greenhouse panel itself is
+  unchanged.
+
+### On Red Tower, outside the repository
+
+- Both sensors and the card are live in Home Assistant (`packages/redrig.yaml`, `packages/tracker.yaml`, and the
+  dashboard module 2.4.2, which is 2.4.1 plus this change).
+- On the rig, its tracker saves the rows it sends to the tracker app, and the gateway answers them as `tracker`. The
+  tracker app has the read-only page for Home Assistant (`ha.php`, with its own key) and notes where each machine's
+  reports come from.
+
+### Not included
+
+- The rig's gateway and tracker, and the Claude Process Tracker app, live on the rig and on the web host, not in the
+  repository yet.
+- Red Tower's dashboard module is newer than the 2.3.0 here, as since 0.15.0: 2.4.2 also has 2.1.3 and the alarm
+  hold, `exclude_areas`, the five zones and the car's label, and the camera window's sound button.
+
 ## 0.16.0 – 2026-12-02
 
 **redrig, the agent rig, in Home Assistant.** Red Tower's always-on agent machine reports its tokens, its Claude
