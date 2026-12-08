@@ -14,6 +14,52 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
+## 0.18.0 – 2026-12-07
+
+**The house drawings by zone, with two lines that were missing.** The generator of the dashboard's house drawings
+catches up with Red Tower's: Home's five zones in the drawings, and two fixes. A new capability; nothing on a built
+unit changes.
+
+### Added
+
+- `house/dashboard/generator/axo2.py`: Home's five zones, the tower's ground floor, kitchen side and third floor, and
+  in the east block the garage and the living room above it, split at the party wall; above the east block's roof only
+  the tower stands (`PARTY_X`, `EAST_ROOF`, `east_of`, `zone_of`; `band_of` now follows the zones). Each view's zone
+  outlines, and the car's anchor.
+- `house/dashboard/generator/assets_lean.py`: each path carries its zone and its floor (`class="c f2 zliving"`), and
+  the layout has each view's `zones` besides its `floors`.
+- `house/dashboard/generator/axo3.py`: lines grouped by zone (each takes the zone of its nearer side); an object named
+  `garage_door` is drawn as one surface, like windows and doors.
+
+### Fixed
+
+- `axo3.py`: the line where the east block's roof meets the tower (seen from the south-east, north-east and east) was
+  missing. Both surfaces sit at the same depth, so the line's zone flipped from pixel to pixel and every scrap was
+  dropped as too short. Along a line, three or more runs under 12 px in a row now take their most common zone, and
+  such a seam is straightened with 2 px. A few outlines broken into dashes the same way are whole again.
+- `axo3.py`: the balcony's railing showed only its outline. It is one metal object, and metal is one surface per
+  object, so the lines between its own faces (its front's top edge seen against its side panel, its outer corners)
+  were never drawn. The sharp edges of box-like metal parts are now added where the picture shows one of the edge's
+  own faces; nothing else changes.
+- `house/dashboard/generator/drawings_plain.py`: reads the zone keys `axo3.py` writes.
+
+### Changed
+
+- `house/dashboard/README.md`: section 6, how the lines are found.
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.18.0. The greenhouse panel itself is
+  unchanged.
+
+### On Red Tower, outside the repository
+
+- Red Tower's drawings and alarm pictures were redrawn with this generator on Dec 7 (dashboard module 2.4.5, then
+  2.4.6); the generator here draws them byte for byte.
+
+### Not included
+
+- The drawings and pictures themselves, which come from the house's own model, as before.
+- The dashboard module that reads the zones (Home's five zones and the car's label) is newer than the 2.3.1 here, as
+  since 0.15.0. 2.3.1 still colors by floor, which the new drawings also carry.
+
 ## 0.17.1 – 2026-12-07
 
 **RedSec reads red when nothing protects the house.** With no alarm, RedSec's "No alarm" and the house's outline stay

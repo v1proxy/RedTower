@@ -14,19 +14,39 @@ SKIP = ("room_", "light_", "cut_", "car_", "appliance", "casework", "fixture", "
 WATCH = ("window_guest_room", "door_balcony", "vacuum_asimov", "vacuum_sagan", "tv_living_room_screen")
 LEVEL_Y = {1: 33.5, 2: 307.8, 3: 582.2}
 PXCM = 1.2          # raster pixels per cm, the same for every view
-ANCHORS = {"asimov": (426.3, 584.3, 315.8), "bedroom": None, "kitchen": None, "greenhouse": None}
+ANCHORS = {"asimov": (426.3, 584.3, 315.8), "car": (1511.7, 104.0, 404.8), "bedroom": None, "kitchen": None, "greenhouse": None}
 TOWER = (370.0, 1095.0, 85.0, 735.0)
+PARTY_X = 1091.5                        # the party wall (its face at 1091.25 cm): the tower west, the east block (garage, living) east
+EAST_ROOF = ((96.5, 736.9), (716.9, 614.1))   # the east block's roof (z, y in cm): it falls from the north wall to the south
+ZONES = {1: "ground", 2: "kitchen", 3: "third", 4: "garage", 5: "living"}    # Home's five zones, by id
+ZONE_FLOOR = np.array([0, 1, 2, 3, 1, 2], np.int8)                          # zone id to floor
 ROOM_H = 244.0                          # a room's box: from its floor up 8 ft
 # the openings with a sensor, as drawn on the outside wall: the frame's outer rectangle and the glass (cm, from the GLB)
 OPENINGS = {"window_guest_room": dict(x=376.0, rects=[((110.0, 187.0), (611.0, 698.0)), ((117.0, 180.0), (618.0, 681.0))]),
             "door_balcony": dict(x=379.0, rects=[((305.0, 503.0), (285.0, 524.0)), ((310.0, 498.0), (290.0, 518.0))])}    # x0, x1, z0, z1 (cm): the third floor and the tower roof stand only on this footprint
 
 
-def band_of(P):
-    """The floor each 3D point belongs to: 1 ground, 2 second, 3 third (the east block's roof stays with the second)."""
+def east_of(P):
+    """The east block: east of the party wall and under its own roof. Above that roof only the tower stands, so what pokes
+    out past the wall up there (the parapet's coping, a window sill, both 2.6 cm proud of the wall) stays the tower's."""
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    (za, ya), (zb_, yb) = EAST_ROOF
+    roof = ya + (yb - ya) * (np.clip(z, za, zb_) - za) / (zb_ - za)
+    return (x > PARTY_X) & (y <= roof + 2.0)
+
+
+def zone_of(P):
+    """Home's zone of each 3D point: the tower's floors (1 ground, 2 kitchen side, 3 third) and, in the east block, 4 the
+    garage and 5 the living room above it, its roof included."""
     x, y, z = P[:, 0], P[:, 1], P[:, 2]
     tower = (x >= TOWER[0]) & (x <= TOWER[1]) & (z >= TOWER[2]) & (z <= TOWER[3])
-    return np.where(y < LEVEL_Y[2] - 0.5, 1, np.where((y >= LEVEL_Y[3] - 0.5) & tower, 3, 2)).astype(np.int8)
+    band = np.where(y < LEVEL_Y[2] - 0.5, 1, np.where((y >= LEVEL_Y[3] - 0.5) & tower, 3, 2))
+    return np.where(east_of(P), np.where(band == 1, 4, 5), band).astype(np.int8)
+
+
+def band_of(P):
+    """The floor each 3D point belongs to: 1 ground, 2 second, 3 third (the east block's roof stays with the second)."""
+    return ZONE_FLOOR[zone_of(P)]
 
 
 def trace(m, min_area=250, tol=0.9, fill=False):
@@ -280,7 +300,7 @@ def view(M, az, W, H, cx3):
         segs.update(runs(cls2, eid2, k2, t2, ns2, qa, qb, lambda c_, e, lvl=lvl: f"{c_}:L{lvl}"))
     # anchors in this view (screen x, y; and whether seen)
     anc = {}
-    for nm, p3 in list(M["centers"].items()) + [("asimov", ANCHORS["asimov"])]:
+    for nm, p3 in list(M["centers"].items()) + [("asimov", ANCHORS["asimov"]), ("car", ANCHORS["car"])]:
         p3 = np.array(p3)
         x_, y_ = (p3 @ X - c[0]) * PXCM + W / 2, (c[1] - p3 @ Y) * PXCM + H / 2
         anc[nm] = [round(float(x_), 1), round(float(y_), 1)]
@@ -340,10 +360,12 @@ def view(M, az, W, H, cx3):
     uu = (jj + 0.5 - W / 2) / PXCM + c[0]
     vv = c[1] - (ii + 0.5 - H / 2) / PXCM
     P3 = np.outer(uu, X) + np.outer(vv, Y) + np.outer(zb[ii, jj], Z)
-    bimg = np.zeros((H, W), np.int8)
-    bimg[ii, jj] = band_of(P3)
+    zimg = np.zeros((H, W), np.int8)
+    zimg[ii, jj] = zone_of(P3)
+    bimg = ZONE_FLOOR[zimg]
     contours = {str(b): trace(bimg == b) for b in (1, 2, 3)}
     contours["all"] = trace(valid, fill=True)
+    zones = {nm: trace(zimg == zi) for zi, nm in ZONES.items()}
     # silhouette extent per floor band: leftmost / rightmost drawn pixel between the floor and the next
     occ = np.isfinite(zb)
     cols = np.where(occ.any(0))[0]; rows_ = np.where(occ.any(1))[0]
@@ -353,7 +375,7 @@ def view(M, az, W, H, cx3):
         r = np.where(occ[yy])[0]
         if len(r):
             rows_ext[yy] = [int(r.min()), int(r.max())]
-    return dict(segs=segs, anchors=anc, bbox=bbox, rows=rows_ext, contours=contours, boxes=boxes, wanchors=wanc, openings=opens)
+    return dict(segs=segs, anchors=anc, bbox=bbox, rows=rows_ext, contours=contours, zones=zones, boxes=boxes, wanchors=wanc, openings=opens)
 
 
 def main(glb, out):

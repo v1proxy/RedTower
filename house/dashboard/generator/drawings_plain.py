@@ -39,8 +39,11 @@ def stroke(dd, col, w, extra=""):
             f'vector-effect="non-scaling-stroke"{extra}/>') if dd else ""
 
 
+ZONE_FLOOR = {1: 1, 2: 2, 3: 3, 4: 1, 5: 2}       # axo3.py groups lines by Home's zone (axo2.ZONES); each zone's floor
+
+
 def lines(v, cls, floors):
-    return [pl for k, pls in v["lines"].items() if k.startswith(cls + ":@") and int(k.split("@")[1]) in floors for pl in pls]
+    return [pl for k, pls in v["lines"].items() if k.startswith(cls + ":@") and ZONE_FLOOR.get(int(k.split("@")[1])) in floors for pl in pls]
 
 
 def poly_path(pls, ox, oy):

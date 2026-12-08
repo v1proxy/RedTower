@@ -5,7 +5,7 @@ square corners, and red only for security and emergencies. It is the house's def
 (`red-tower-new`), with six tabs: Home, Digital Twin, RedSec, IN/OUT (the house's inputs and outputs, called Consumption until
 Nov 24, 2026), Greenhouse and Remote.
 
-Everything here is one JavaScript module (`redtower-ui.js`, 2.3.1 in RedTower 0.17.1), a generator that draws
+Everything here is one JavaScript module (`redtower-ui.js`, 2.3.1 in RedTower 0.18.0), a generator that draws
 the house in lines from the same 3D model the Digital Twin tab shows, and the two automations that turn an alarm
 into a picture on the phone and the right sound on the siren.
 
@@ -22,7 +22,7 @@ house/dashboard/
     redtower-ui.js              the built module Home Assistant loads
   generator/
     glb.py                      a minimal GLB reader
-    axo2.py                     the camera, hidden lines, floors, room boxes, openings, anchors (eight views)
+    axo2.py                     the camera, hidden lines, floors and zones, room boxes, openings, anchors (eight views)
     axo3.py                     the lean lines: each boundary between surfaces drawn once and straightened
     assets_lean.py              the card's drawings: axo-v0..7.svg and axo-layout.json
     drawings_plain.py           the plain views (no state) and the massing, for the notification pictures
@@ -153,8 +153,17 @@ hidden lines go with a z-buffer. Each visible pixel takes a surface: walls and c
 and watched objects by object. Specks under 36 px and strips thinner than 2.6 px join their neighbours, so grooves,
 trims and mullions go. A line runs where two surfaces meet or the depth jumps (12 cm on walls; a profile line over
 40 cm or against the sky), and each boundary is drawn once and straightened (Douglas-Peucker, 1.3 px). Each line
-takes its floor from its height, so a floor can turn red on its own. The house-specific numbers (floor levels,
-the tower's footprint, the watched windows) are at the top of `axo2.py`.
+takes the zone of its nearer side, and its floor from the zone, so a zone or a floor can turn red on its own: Home's
+five zones are the tower's three floors and, in the east block (east of the party wall and under its own roof), the
+garage and the living room above it. Each path carries both (`class="c f2 zliving"`) and the layout has each view's
+`floors` and `zones` outlines.
+
+Two things the rules above would lose are put back. Where two surfaces of different zones meet at the same depth
+(the east block's roof against the tower's wall), the nearer side flips from pixel to pixel; so along a line, three or
+more runs under 12 px in a row take their most common zone, and such a seam is straightened with 2 px. And metal is
+one surface per object, so a box-like metal part (the balcony's railing) also gets its sharp edges where the picture
+shows one of the edge's own faces, leaving out what is drawn already. The house-specific numbers (floor levels, the
+tower's footprint, the party wall and the east block's roof, the watched windows) are at the top of `axo2.py`.
 
 ## 7. RedSec: the alarm notification and the siren
 
