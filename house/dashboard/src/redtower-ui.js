@@ -24,9 +24,12 @@
  *    Process Tracker's numbers (option machines: [sensor, name], each sensor's state the cores busy), split by
  *    machine inside its square like Electricity by circuit; a machine whose sensor says home: false (a laptop out
  *    of the house) is left out and named under the tile.
+ * 2.3.1 (Dec 7): RedSec with no alarm reads green only while something protects the house (Red Shield on, or
+ *    RedAlert armed, pending or triggered); with RedAlert disarmed and Red Shield off, "No alarm" and the house's
+ *    outline turn red, since nothing protects it.
  */
 (() => {
-  const VERSION = "2.3.0";
+  const VERSION = "2.3.1";
   const DASH = "/red-tower-new";
   const BASE = "/local/redtower-ui/";
   const C = { ground: "#000000", raised: "#111113", rule: "#2A2C30", line: "#45474D", strong: "#C9CBCF", ink: "#F3F1EC",
@@ -442,7 +445,7 @@
     _update() {
       if (!this._h || !this.shadowRoot || !this._c) return;
       const items = this._items();
-      const extra = this._c.mode === "alarm" ? ((this._h.states[this._c.panel] || {}).state || "") : "";
+      const extra = this._c.mode === "alarm" ? ((this._h.states[this._c.panel] || {}).state || "") + "|" + ((this._h.states[this._c.shield] || {}).state || "") : "";
       const sig = JSON.stringify(items.map(i => [i.id, i.state, i.lvl])) + extra;
       if (sig === this._sig) return;
       this._sig = sig; this._items_ = items;
@@ -478,11 +481,15 @@
       let ox = (W - CW * s) / 2, oy = (drawH - CH * s) / 2;
       if ((fit || fill || scale) && view.bbox) { const [b0, b1, b2, b3] = view.bbox; ox = W / 2 - s * (b0 + b2) / 2; oy = drawH / 2 - s * (b1 + b3) / 2; }
       const alarm = this._c.mode === "alarm";
+      // Dec 7 (Vittorio): with no alarm, green only while something protects the house (Red Shield on, or RedAlert armed,
+      // pending or triggered); RedAlert disarmed and Red Shield off: "No alarm" and the house's outline in red.
+      const rsPanel = (this._h.states[this._c.panel] || {}).state || "";
+      const guarded = (this._h.states[this._c.shield] || {}).state === "on" || /^(armed_.*|pending|triggered)$/.test(rsPanel);
       // head
       let left, right;
       if (alarm) {
         const p = (this._h.states[this._c.panel] || {}).state || "";
-        left = items.length ? `<span class="lab red">Alarm · started ${esc(items[0].state.split("· ").pop())}</span>` : `<span class="lab green">No alarm</span>`;
+        left = items.length ? `<span class="lab red">Alarm · started ${esc(items[0].state.split("· ").pop())}</span>` : `<span class="lab ${guarded ? "green" : "red"}">No alarm</span>`;
         right = items.length ? `<span class="lab red">${items.length} open</span>` : `<span class="lab">${esc(p.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()))}</span>`;
       } else {
         left = items.length ? `<span class="lab red">${items.length} not nominal</span>` : `<span class="lab green">Everything nominal</span>`;
@@ -498,7 +505,7 @@
       } else if (!alarm && items.length) {
         for (const f of redFloors) g.push(`<path d="${loopsD(view.floors[String(f)], s, ox, oy)}" stroke="${C.red}" stroke-width="1.8" stroke-linejoin="round" fill="none"/>`);
       } else {
-        g.push(`<path d="${loopsD(view.floors.all, s, ox, oy)}" stroke="${C.green}" stroke-width="1.8" stroke-linejoin="round" fill="none"/>`);
+        g.push(`<path d="${loopsD(view.floors.all, s, ox, oy)}" stroke="${alarm && !guarded ? C.red : C.green}" stroke-width="1.8" stroke-linejoin="round" fill="none"/>`);
       }
       // labels with leaders
       const [bx0, , bx1] = view.bbox.map(v => v * s);

@@ -14,6 +14,31 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
+## 0.17.1 – 2026-12-07
+
+**RedSec reads red when nothing protects the house.** With no alarm, RedSec's "No alarm" and the house's outline stay
+green only while something protects the house; with the alarm panel disarmed and Red Shield off, both turn red. A
+correction; nothing on a built unit changes.
+
+### Changed
+
+- `redtower-ui.js` 2.3.1 (`src/redtower-ui.js`, `rt-house-card` in `mode: alarm`): with no alarm, "No alarm" and the
+  house's outline are green while `shield` is on or `panel` is armed, pending or triggered, and red otherwise (the
+  panel disarmed or still arming, with Red Shield off). During an alarm nothing changes. The card also redraws when
+  Red Shield changes, not only the panel. Resource `?v=2.3.1`.
+- `house/dashboard/README.md`: RedSec's no-alarm colors, and the style rules for red and green.
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.17.1. The greenhouse panel itself is
+  unchanged.
+
+### On Red Tower, outside the repository
+
+- Live in Home Assistant since Dec 7 in the dashboard module (2.4.4, then 2.4.5 with new drawings the same evening).
+
+### Not included
+
+- Red Tower's dashboard module is newer than the 2.3.1 here, as since 0.15.0. Its house drawings were also redrawn on
+  Dec 7 (the line where the east block's roof meets the tower was missing), with a generator not in the repository yet.
+
 ## 0.17.0 – 2026-12-03
 
 **Compute in IN/OUT.** The dashboard's In and out card measures what goes out as compute: the cores that Claude and
