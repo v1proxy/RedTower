@@ -5,7 +5,7 @@ square corners, and red only for security and emergencies. It is the house's def
 (`red-tower-new`), with six tabs: Home, Digital Twin, RedSec, IN/OUT (the house's inputs and outputs, called Consumption until
 Nov 24, 2026), Greenhouse and Remote.
 
-Everything here is one JavaScript module (`redtower-ui.js`, 2.3.1 in RedTower 0.19.0), a generator that draws
+Everything here is one JavaScript module (`redtower-ui.js`, 2.3.2 in RedTower 0.19.1), a generator that draws
 the house in lines from the same 3D model the Digital Twin tab shows, and the two automations that turn an alarm
 into a picture on the phone and the right sound on the siren.
 
@@ -40,7 +40,7 @@ house/dashboard/
    (`axo-v0..7.svg`, `axo-layout.json`) beside `redtower-ui.js`.
 3. Fonts: IBM Plex (SIL Open Font License) in `/config/www/redtower-ui/fonts/`, as `IBMPlexSans-Light`,
    `-Regular`, `-Medium`, `-SemiBold` and `IBMPlexMono-Regular`, `-Medium`, all `.woff2`.
-4. Settings > Dashboards > Resources: `/local/redtower-ui/redtower-ui.js?v=2.3.1`, JavaScript module. Bump `?v=`
+4. Settings > Dashboards > Resources: `/local/redtower-ui/redtower-ui.js?v=2.3.2`, JavaScript module. Bump `?v=`
    on every change; a phone picks up a new resource on a full reload (pull down to refresh).
 5. Build the views with layout-card grids (four columns, two at 1000 px or less) and button-card templates; the
    templates call `window.rt` (`kind`, `dim`, `value`, `sub`, `actionSub`, `arrow`) for the dot, the dimming and
@@ -57,7 +57,7 @@ icon it stands for. The greenhouse panel gets the dashboard's ground and type; i
 
 - Red only for security and emergencies: alarms, RedSec and X-Sense controls while on, what is not nominal, and
   RedSec while nothing protects the house.
-- Heating red, cooling blue `#4FB0FF`, always named. Green `#7FD18B` only for "everything nominal" and "no alarm" while the house is protected.
+- Heating red, cooling blue `#4FB0FF`, always named. Green `#7FD18B` only for "everything nominal" and "alarm armed".
 - Pictures and maps sit on the page's black without a frame (the house on Home and RedSec, the 3D model, In and
   out); charts and tiles sit on the grey cards.
 
@@ -72,9 +72,16 @@ it, and a vertical swipe still scrolls the page.
   "(INT) <what>", with the note typed in.
 - `mode: alarm` (RedSec): every entity in `binary_sensor.red_tower_alarm` shows as its room, a translucent red
   box, and its window or door as a solid red outline (`security_objects` maps a sensor to an opening in the
-  drawing); the drawing turns to face where the alarm started. No alarm: the house's outline and "No alarm", green
-  while something protects the house (`shield` on, or `panel` armed, pending or triggered) and red while nothing
-  does (the panel disarmed or still arming, and `shield` off).
+  drawing); the drawing turns to face where the alarm started. No alarm: the house's outline in green and "Alarm armed"
+  while something protects the house (`shield` on, or `panel` armed or pending); "Alarm triggered" in red if the
+  panel is triggered with nothing open; the outline and "No alarm" in red while nothing protects the house (the
+  panel disarmed or still arming, and `shield` off).
+- While armed, every part of the alarm that doesn't work (unavailable or unknown) shows in red the same way, with a
+  chip saying "Unavailable" or "Not reporting", and the label reads "Armed / not nominal" in red (the right-hand side
+  counts them). A part: a door, window, opening, garage door, motion, occupancy, presence, smoke, CO, gas, heat, leak,
+  tamper, vibration, safety or sound sensor, any `camera.*`, the siren (`siren_entity`), a sensor in
+  `security_objects`, or an entity listed in `components`. One chip per device; diagnostic and hidden entities,
+  devices matching `exclude`, and entities in `components_exclude` never count.
 - Size: `fit: true` makes the drawing as big as the first screen allows (`fit_reserve`, px kept for what follows);
   `fill`, `scale` and `max_height` are the older ways.
 - Other options: `exclude` (devices that never count as not nominal), `names`, `rename`, `device_anchor`,

@@ -27,9 +27,14 @@
  * 2.3.1 (Dec 7): RedSec with no alarm reads green only while something protects the house (Red Shield on, or
  *    RedAlert armed, pending or triggered); with RedAlert disarmed and Red Shield off, "No alarm" and the house's
  *    outline turn red, since nothing protects it.
+ * 2.3.2 (Dec 9): RedSec with no alarm names the state: "Alarm armed" (green) while something protects the house,
+ *    "Alarm triggered" (red) if the panel is triggered with nothing open, and "No alarm" (red) only when disarmed.
+ *    While armed, a part of the alarm that doesn't work (a door, window or motion sensor, a camera, the siren...,
+ *    unavailable or unknown) shows in red like an alarm, as its room and its opening with a chip, and the card reads
+ *    "Armed / not nominal" in red. New options components and components_exclude.
  */
 (() => {
-  const VERSION = "2.3.1";
+  const VERSION = "2.3.2";
   const DASH = "/red-tower-new";
   const BASE = "/local/redtower-ui/";
   const C = { ground: "#000000", raised: "#111113", rule: "#2A2C30", line: "#45474D", strong: "#C9CBCF", ink: "#F3F1EC",
@@ -260,6 +265,8 @@
   const AREA_ROOM = { bedroom: "bedroom", kitchen: "kitchen", living_room: "living_room", guest_room: "guest_room", studio: "studio", garage: "garage" };
   const ROOM_VIEW = { guest_room: 2, bedroom: 2, kitchen: 4, studio: 4, living_room: 0, garage: 0, office: 2, entry: 2, hall_l2: 4 };
   const OPEN_VIEW = { window_guest_room: 2, door_balcony: 2 };
+  const SECURITY_CLASSES = ["door", "window", "opening", "garage_door", "motion", "occupancy", "presence", "smoke", "carbon_monoxide", "gas",
+    "heat", "moisture", "tamper", "vibration", "safety", "sound"];
   const KIND = { door: "Open", window: "Open", opening: "Open", garage_door: "Open", smoke: "Smoke", carbon_monoxide: "Carbon monoxide",
     gas: "Gas", heat: "Heat", moisture: "Water", carbon_dioxide: "CO2" };
   const files = {};
@@ -318,7 +325,7 @@
     setConfig(c) {
       this._c = Object.assign({ mode: "health", base: "/local/redtower-ui/", max_height: null, fit: false, fit_reserve: null, fill: null, scale: null,
         exclude: ["CGM4331", "Xfinity", "Spotify"], alarm_entity: "binary_sensor.red_tower_alarm",
-        panel: "alarm_control_panel.redalert", shield: "input_boolean.red_shield",
+        panel: "alarm_control_panel.redalert", shield: "input_boolean.red_shield", components: [], components_exclude: [],
         security_objects: { "binary_sensor.backyard_window": "window_guest_room", "binary_sensor.third_reality_inc_3rds17bz": "door_balcony" },
         device_anchor: { "vacuum.asimov": "asimov" }, claude_project: "019dd1de-a045-742b-8952-e7b9cad9eded", siren_entity: "binary_sensor.indoor_siren_6_siren_active_2",
         names: { "binary_sensor.third_reality_inc_3rds17bz": "Balcony window", "binary_sensor.backyard_window": "Backyard window" },
@@ -374,7 +381,46 @@
     // what to draw: devices Home Assistant can't reach (health) or the alarms (alarm)
     _items() {
       const h = this._h; if (!h) return [];
-      return this._c.mode === "alarm" ? this._alarms(h) : this._issues(h);
+      return this._c.mode === "alarm" ? this._alarms(h).concat(this._guarded(h) ? this._faults(h) : []) : this._issues(h);
+    }
+    // something protects the house: Red Shield on, or RedAlert armed, pending or triggered
+    _guarded(h) {
+      const p = (h.states[this._c.panel] || {}).state || "";
+      return (h.states[this._c.shield] || {}).state === "on" || /^(armed_.*|pending|triggered)$/.test(p);
+    }
+    // Dec 9 (Vittorio): while armed, a part of the alarm that doesn't work shows in red, and the card reads "Armed, not
+    // nominal". A part: a door, window, opening, motion, smoke, CO, gas, heat, leak, tamper or vibration sensor, a
+    // camera, the siren, a sensor in security_objects, or anything in components; it doesn't work while unavailable or
+    // unknown. One per device; devices matching exclude, and entities in components_exclude, never count.
+    _faults(h) {
+      const ents = h.entities || {}, devs = h.devices || {}, areas = h.areas || {}, floors = h.floors || {};
+      const objs = this._c.security_objects || {}, extra = this._c.components || [], skip = this._c.components_exclude || [];
+      const ex = (this._c.exclude || []).map(x => String(x).toLowerCase());
+      const part = (eid, st) => extra.includes(eid) || eid in objs || eid === this._c.siren_entity || eid.startsWith("camera.")
+        || (eid.startsWith("binary_sensor.") && SECURITY_CLASSES.includes(st.attributes.device_class || ""));
+      const byDev = {};
+      for (const [eid, st] of Object.entries(h.states)) {
+        if (!st || skip.includes(eid) || !part(eid, st)) continue;
+        const e = ents[eid] || {};
+        if ((e.entity_category || e.hidden) && !extra.includes(eid)) continue;
+        if (st.state !== "unavailable" && st.state !== "unknown") continue;
+        const d = devs[e.device_id] || {}, dname = d.name_by_user || d.name || "";
+        if (ex.some(x => dname.toLowerCase().includes(x) || (d.model || "").toLowerCase().includes(x))) continue;
+        (byDev[e.device_id || eid] = byDev[e.device_id || eid] || []).push(eid);
+      }
+      const out = [];
+      for (const [key, eids] of Object.entries(byDev)) {
+        const eid = eids.find(x => x in objs) || eids[0], st = h.states[eid], e = ents[eid] || {}, d = devs[e.device_id] || {};
+        const aid = e.area_id || d.area_id, area = areas[aid] || {}, fl = floors[area.floor_id] || {};
+        const dname = d.name_by_user || d.name || "", name = (this._c.names || {})[eid] || (this._c.rename || {})[dname] || dname || st.attributes.friendly_name || eid;
+        const what = st.state === "unavailable" ? "Unavailable" : "Not reporting";
+        const since = eids.map(x => h.states[x].last_changed).sort()[0];
+        out.push({ id: key, fault: true, name, state: what, opening: objs[eid], room: AREA_ROOM[aid], area: aid, lvl: fl.level,
+          where: [FLOOR_NAME[fl.level], (area.name || "").toLowerCase()].filter(Boolean).join(" · ") || "Place not known",
+          title: `${name}: ${what.toLowerCase()}`,
+          note: `The alarm is armed, but Home Assistant hasn't heard from it since ${when(since)}, so it isn't watching.` });
+      }
+      return out.sort((a, b) => (b.lvl || 0) - (a.lvl || 0) || a.name.localeCompare(b.name));
     }
     _issues(h) {
       const ents = h.entities || {}, devs = h.devices || {}, areas = h.areas || {}, floors = h.floors || {};
@@ -483,14 +529,22 @@
       const alarm = this._c.mode === "alarm";
       // Dec 7 (Vittorio): with no alarm, green only while something protects the house (Red Shield on, or RedAlert armed,
       // pending or triggered); RedAlert disarmed and Red Shield off: "No alarm" and the house's outline in red.
-      const rsPanel = (this._h.states[this._c.panel] || {}).state || "";
-      const guarded = (this._h.states[this._c.shield] || {}).state === "on" || /^(armed_.*|pending|triggered)$/.test(rsPanel);
+      const guarded = this._guarded(this._h);
+      const alarms = items.filter(i => !i.fault), faults = items.filter(i => i.fault);
       // head
       let left, right;
       if (alarm) {
         const p = (this._h.states[this._c.panel] || {}).state || "";
-        left = items.length ? `<span class="lab red">Alarm · started ${esc(items[0].state.split("· ").pop())}</span>` : `<span class="lab ${guarded ? "green" : "red"}">No alarm</span>`;
-        right = items.length ? `<span class="lab red">${items.length} open</span>` : `<span class="lab">${esc(p.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()))}</span>`;
+        // Dec 9 (Vittorio): armed with no alarm reads "Alarm armed", not "No alarm"; a triggered panel with nothing open
+        // reads "Alarm triggered" in red.
+        // while armed, a part that doesn't work (faults): "Armed / not nominal" in red
+        const idle = p === "triggered" ? `<span class="lab red">Alarm triggered</span>`
+          : faults.length ? `<span class="lab red">Armed / not nominal</span>`
+          : guarded ? `<span class="lab green">Alarm armed</span>` : `<span class="lab red">No alarm</span>`;
+        left = alarms.length ? `<span class="lab red">Alarm · started ${esc(alarms[0].state.split("· ").pop())}</span>` : idle;
+        right = alarms.length ? `<span class="lab red">${alarms.length} open${faults.length ? ` · ${faults.length} not nominal` : ""}</span>`
+          : faults.length ? `<span class="lab red">${faults.length} not nominal</span>`
+          : `<span class="lab">${esc(p.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()))}</span>`;
       } else {
         left = items.length ? `<span class="lab red">${items.length} not nominal</span>` : `<span class="lab green">Everything nominal</span>`;
         right = `<span class="lab">Lines from the 3D model</span>`;
@@ -500,6 +554,7 @@
       const g = [];
       const redFloors = alarm ? [] : [...new Set(items.map(i => i.lvl))];
       if (alarm && items.length) {
+        if (!alarms.length) g.push(`<path d="${loopsD(view.floors.all, s, ox, oy)}" stroke="${C.red}" stroke-width="1.8" stroke-linejoin="round" fill="none"/>`);
         for (const a of items) { const b = view.boxes[a.room]; if (b) g.push(`<path d="${loopsD(b.fill, s, ox, oy)}" fill="${C.red}" fill-opacity=".2"/><path d="${segsD(b.edges, s, ox, oy)}" stroke="${C.red}" stroke-opacity=".6" stroke-width="1" fill="none"/>`); }
         for (const a of items) { const o = view.openings[a.opening]; if (o) g.push(`<path d="${segsD(o.hidden, s, ox, oy)}" stroke="${C.red}" stroke-width="1.4" stroke-dasharray="3 3" fill="none"/><path d="${segsD(o.seen, s, ox, oy)}" stroke="${C.red}" stroke-width="2.2" fill="none"/>`); }
       } else if (!alarm && items.length) {

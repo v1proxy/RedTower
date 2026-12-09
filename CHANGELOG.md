@@ -14,6 +14,30 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
+## 0.19.1 – 2026-12-09
+
+**RedSec reads "Alarm armed" when the house is armed, and "Armed / not nominal" when part of the alarm is down.** With
+no alarm and the house armed, RedSec said "No alarm" in green, which read as if nothing was armed. It now names the
+state, and while armed it shows in red any part of the alarm that doesn't work. Nothing on a built unit changes.
+
+### Changed
+
+- `redtower-ui.js` 2.3.2 (`src/redtower-ui.js`, `rt-house-card` in `mode: alarm`): with no alarm, the label reads
+  "Alarm armed" in green while `shield` is on or `panel` is armed or pending; "Alarm triggered" in red if `panel` is
+  triggered with nothing open; "No alarm" in red only while nothing protects the house. Resource `?v=2.3.2`.
+- Same card: while armed, a part of the alarm that is unavailable or unknown (door, window, motion and other security
+  sensors, cameras, the siren, `security_objects`, and new option `components`; `components_exclude` leaves one out)
+  is drawn in red like an alarm, its room, its opening and a chip ("Unavailable" or "Not reporting"), and the label
+  reads "Armed / not nominal" in red. During an alarm the label is unchanged and the right-hand side adds the count.
+- `house/dashboard/README.md`: RedSec's labels and the not-nominal parts.
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.19.1. The greenhouse panel itself is
+  unchanged.
+
+### Not included
+
+- Red Tower's live dashboard module is newer than the 2.3.2 here (2.4.6 on Dec 8); the same change was ported to it
+  by hand as 2.4.7.
+
 ## 0.19.0 – 2026-12-08
 
 **TV1, the Samsung TV, from Home Assistant across networks.** The living room TV stays on the trusted network with the
