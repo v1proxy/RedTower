@@ -14,7 +14,7 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
-## 0.18.1 – 2026-12-09
+## 0.19.1 – 2026-12-09
 
 **RedSec reads "Alarm armed" when the house is armed, and "Armed / not nominal" when part of the alarm is down.** With
 no alarm and the house armed, RedSec said "No alarm" in green, which read as if nothing was armed. It now names the
@@ -30,13 +30,55 @@ state, and while armed it shows in red any part of the alarm that doesn't work. 
   is drawn in red like an alarm, its room, its opening and a chip ("Unavailable" or "Not reporting"), and the label
   reads "Armed / not nominal" in red. During an alarm the label is unchanged and the right-hand side adds the count.
 - `house/dashboard/README.md`: RedSec's labels and the not-nominal parts.
-- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.18.1. The greenhouse panel itself is
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.19.1. The greenhouse panel itself is
   unchanged.
 
 ### Not included
 
-- Red Tower's live dashboard module is newer than the 2.3.2 here (2.4.5 since Dec 7); the same change has to be made
-  there to show on the panel.
+- Red Tower's live dashboard module is newer than the 2.3.2 here (2.4.6 on Dec 8); the same change was ported to it
+  by hand as 2.4.7.
+
+## 0.19.0 – 2026-12-08
+
+**TV1, the Samsung TV, from Home Assistant across networks.** The living room TV stays on the trusted network with the
+phones, and Home Assistant on IoT reaches it through two narrow pfSense rules, with a fixed address for the TV, a
+turn-on that crosses networks, and a fence around the TV. A new module on the house; nothing on a built unit changes.
+
+### Added
+
+- `house/tv/README.md`: why the TV stays on the trusted network (AirPlay, like casting a phone's own photos or screen,
+  needs the TV to reach back to the phone), the ports Home Assistant needs, the TV's Wi-Fi MAC from its info page (not
+  the AirPlay `deviceid`), a fixed address in pfSense (outside the pool, or the pool split around the address the TV
+  already has, with a static ARP entry for the wake packet), the two rules from Home Assistant, the fence (DNS from
+  pfSense only, nothing on pfSense itself, no private networks) and what it can't do, the Samsung Smart TV
+  integration's Reconfigure, the Wake on LAN integration aimed at the TV's own address, how to check it all, and the
+  known limits.
+- `house/tv/ha/tv1_wake_on_lan.yaml`: the automation that turns TV1 on across networks: the integration's turn-on
+  trigger (`samsungtv.turn_on`) sends the wake packet straight to the TV's address. The TV's MAC and address are left
+  for you to fill in.
+- `README.md`: the TV's section and its place in the layout.
+
+### Changed
+
+- `house/dashboard/README.md`: `rt-remote-card` points to the TV module.
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.19.0. The greenhouse panel itself is
+  unchanged, and `redtower-ui.js` stays 2.3.1.
+
+### On Red Tower, outside the repository
+
+- TV1 had moved from IoT back to the trusted Wi-Fi, where Home Assistant could no longer reach it. It now keeps
+  192.168.20.117 for good: the trusted pool is split into .100 to .116 and .118 to .200, with a reservation and a
+  static ARP entry for the TV. pfSense has the aliases, the two rules on IOT and the fence on TRUSTED. The Samsung TV
+  entry was reconfigured to the new address with its pairing kept, and the Wake on LAN entry and the automation are
+  live.
+- Checked with the TV on: Home Assistant reads it and holds its remote connection, the automation runs and pfSense
+  passes the wake packet, the fence stopped the TV's first try at an internal network, and streaming was unaffected.
+  Waking the TV from standby is not tried yet.
+
+### Not included
+
+- The volume level reading: Red Tower's entry still holds the TV's old renderer address (the guide, section 8).
+- Red Tower's dashboard module is newer than the 2.3.1 here, as since 0.15.0.
 
 ## 0.18.0 – 2026-12-07
 
