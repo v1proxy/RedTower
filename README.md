@@ -6,7 +6,7 @@ An indoor greenhouse that an AI agent tends, written down so anyone can build
 one. It scales from a 600 mm closet bay to a 3 m room wall: build the size your
 space allows, with only the modules you want.
 
-![design version](https://img.shields.io/badge/design-0.18.0-1d4ed8)
+![design version](https://img.shields.io/badge/design-0.19.0-1d4ed8)
 [![license](https://img.shields.io/badge/license-MIT-5b6770)](LICENSE)
 
 [![Maag, the reference m build, rendered from the design's own 3D model](docs/booklets/cover.jpg)](docs/booklets/README.md)
@@ -266,6 +266,14 @@ disk. The rig and the laptop also feed the dashboard's Compute, in IN/OUT: the c
 busy on each, the laptop only while it is home. [`house/redrig/README.md`](house/redrig/README.md) has the sensors,
 what the rig has to answer for them, and the two Home Assistant settings the backup depends on.
 
+## The TV
+
+The living room TV lost its remote, so Home Assistant is its remote: the dashboard's Remote tab sends every button over
+the network, and its Power button turns the TV on. The TV stays on the trusted network with the phones, so casting and
+AirPlay keep working, and Home Assistant reaches it from IoT through two narrow pfSense rules: one for the TV's control
+ports, one for the wake packet. A fence keeps the TV itself away from the router's admin pages and from every other
+network. [`house/tv/README.md`](house/tv/README.md) has the router's side, the integration and the turn-on automation.
+
 ---
 
 ## Layout
@@ -288,6 +296,8 @@ house/
   cat-feeder/        the cat feeder, local in Home Assistant through Tuya Local: the guide,
                      the feed script and the dashboard cards
   redrig/            the agent rig in Home Assistant: the guide, the sensors package and the laptop's compute
+  tv/                the TV from Home Assistant across networks: the guide (router and integration)
+                     and the turn-on automation
 greenhouse/
   esphome/           node firmware: tier nodes + utility node
   ha/                the interface: the Greenhouse panel card, the Jetson package, the view,

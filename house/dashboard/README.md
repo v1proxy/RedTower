@@ -5,7 +5,7 @@ square corners, and red only for security and emergencies. It is the house's def
 (`red-tower-new`), with six tabs: Home, Digital Twin, RedSec, IN/OUT (the house's inputs and outputs, called Consumption until
 Nov 24, 2026), Greenhouse and Remote.
 
-Everything here is one JavaScript module (`redtower-ui.js`, 2.3.1 in RedTower 0.18.0), a generator that draws
+Everything here is one JavaScript module (`redtower-ui.js`, 2.3.1 in RedTower 0.19.0), a generator that draws
 the house in lines from the same 3D model the Digital Twin tab shows, and the two automations that turn an alarm
 into a picture on the phone and the right sound on the siren.
 
@@ -92,7 +92,7 @@ it, and a vertical swipe still scrolls the page.
 | `rt-claude-card` | Claude by room: what Claude uses of the machines that stay in a room |
 | `rt-camera-card` | a camera, or why it can't show (a sign-in to renew, offline) |
 | `rt-logbook-card` | what happened, newest first, by day |
-| `rt-remote-card` | the TV remote |
+| `rt-remote-card` | the TV remote; the TV's side (network, integration, turning it on) is in [`../tv`](../tv/README.md) |
 
 On a phone the Digital Twin tab is all 3D model, and the model takes every touch, so there is no room left to
 scroll: a small down arrow at the bottom centre of the model (phones only, 600 px wide or less, or a phone on its

@@ -1,0 +1,26 @@
+# TV1: turn on with Wake-on-LAN, across networks.
+#
+# For automations.yaml, or paste it in the automation editor with Edit in YAML.
+# Replace TV_WIFI_MAC with the TV's Wi-Fi MAC (wifiMac on http://<tv>:8001/api/v2/)
+# and TV_IP with its fixed address, then reload automations. See README.md, section 6.
+#
+# Needs the Wake on LAN integration set up (it provides wake_on_lan.send_magic_packet)
+# and a pfSense rule passing UDP 9 from Home Assistant to the TV (README.md, section 5).
+
+- id: tv1_wake_on_lan
+  alias: "TV1: turn on with Wake-on-LAN"
+  description: >-
+    TV1 sits on the trusted network, so Home Assistant's own wake broadcast
+    can't reach it. This sends the wake packet straight to the TV's fixed
+    address whenever TV1 is asked to turn on.
+  triggers:
+    - trigger: samsungtv.turn_on
+      entity_id: media_player.tv1_2
+  conditions: []
+  actions:
+    - action: wake_on_lan.send_magic_packet
+      data:
+        mac: TV_WIFI_MAC
+        broadcast_address: TV_IP
+        broadcast_port: 9
+  mode: single
