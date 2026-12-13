@@ -14,6 +14,44 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
+## 0.20.0 – 2026-12-13
+
+**Arco, the living room's floor lamp, on a smart plug.** The Flos Arco is switched by a Tuya Wi-Fi plug that runs on
+the local network through Tuya Local: a light in Home Assistant, switched by voice, with a tile on the Digital Twin
+and its shade glowing in the 3D model while it is on. A new module on the house; nothing on a built unit changes.
+
+### Added
+
+- `house/floor-lamp/README.md`: how to run a Tuya Wi-Fi plug locally in Home Assistant (on Red Tower a GHome Smart
+  mini plug, model WP3, for the Flos Arco): the plug on Home Assistant's network, a fixed address in pfSense (the pool
+  split around the address it already has, or a reservation outside the pool and one restart), Tuya Local's
+  discovered device and its Smart Life login, Show as Light, voice, the dashboard, and why the shade is coloured
+  rather than lit.
+- `house/floor-lamp/ha/dashboard-cards.yaml`: the Arco tile with the Digital Twin's second floor, in the dashboard's
+  `rt_metric` template, and the 3D card's binding for the Arco's shade (`light_living_arco`): `#FFC477` while on, its
+  own steel `#7B8187` while off, `#555555` while unavailable.
+- `house/floorplan/card/card_config.json`: the same binding, the card's fourteenth.
+- `README.md`: the floor lamp's section and its place in the layout.
+
+### Changed
+
+- `house/floorplan/README.md`: the note on lights now says how a lamp on a plug is shown (its shade coloured) and
+  what the card's `light` type does (a point light, white for an on/off light, intensity 0.003 x `lumens`); the
+  living room's furniture names the shade's binding.
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.20.0. The greenhouse panel itself is
+  unchanged, and `redtower-ui.js` stays 2.3.2.
+
+### On Red Tower, outside the repository
+
+- The plug is on the IoT Wi-Fi at 192.168.10.134. Tuya Local 2026.11.1 runs it as Arco in the Living Room, shown as
+  `light.living_room_arco` and exposed to Assist; the tile and the shade's binding are live on the Digital Twin.
+- The IoT DHCP pool is split around the plug's address, 192.168.10.100 to .133 and .135 to .200, with a static
+  mapping for Arco at .134.
+
+### Not included
+
+- Red Tower's live dashboard module is newer than the 2.3.2 here; the Arco tile and binding need nothing from either.
+
 ## 0.19.1 – 2026-12-09
 
 **RedSec reads "Alarm armed" when the house is armed, and "Armed / not nominal" when part of the alarm is down.** With

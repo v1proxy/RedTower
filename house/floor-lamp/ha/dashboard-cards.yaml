@@ -1,0 +1,25 @@
+# Arco on the Red Tower dashboard. Two pieces, both on the Digital Twin view; the dashboard itself lives in
+# Home Assistant (storage mode): paste them in its raw configuration editor.
+
+# 1. The tile, in the dashboard's own button-card template (rt_metric: house/dashboard/README.md),
+#    with the second floor's tiles (rt_floor 1), after Mars and before the "Third floor" header.
+- type: custom:button-card
+  template: rt_metric
+  entity: light.living_room_arco
+  name: Arco
+  icon: mdi:floor-lamp
+  variables:
+    rt_floor: 1
+
+---
+# 2. The lamp in 3D: add this to the entities of the view's 3D card (custom:floor3dpro-axo-card,
+#    house/floorplan/card/card_config.json). light_living_arco is the Arco's shade in the model
+#    (house/floorplan/blender/furnish_living.py): warm while on, its own steel while off, grey while unavailable.
+- entity: light.living_room_arco
+  type3d: color
+  object_id: light_living_arco
+  action: more-info
+  colorcondition:
+    - { state: "on", color: "#FFC477" }
+    - { state: "off", color: "#7B8187" }
+    - { state: "unavailable", color: "#555555" }

@@ -306,6 +306,26 @@
                 "state": "on"
             },
             "entity_template": "[[[ '$entity' === 'Connected' ? 'on' : 'off' ]]]"
+        },
+        {
+            "entity": "light.living_room_arco",
+            "type3d": "color",
+            "object_id": "light_living_arco",
+            "action": "more-info",
+            "colorcondition": [
+                {
+                    "state": "on",
+                    "color": "#FFC477"
+                },
+                {
+                    "state": "off",
+                    "color": "#7B8187"
+                },
+                {
+                    "state": "unavailable",
+                    "color": "#555555"
+                }
+            ]
         }
     ],
     "view_layout": {

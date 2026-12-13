@@ -6,7 +6,7 @@ An indoor greenhouse that an AI agent tends, written down so anyone can build
 one. It scales from a 600 mm closet bay to a 3 m room wall: build the size your
 space allows, with only the modules you want.
 
-![design version](https://img.shields.io/badge/design-0.19.1-1d4ed8)
+![design version](https://img.shields.io/badge/design-0.20.0-1d4ed8)
 [![license](https://img.shields.io/badge/license-MIT-5b6770)](LICENSE)
 
 [![Maag, the reference m build, rendered from the design's own 3D model](docs/booklets/cover.jpg)](docs/booklets/README.md)
@@ -274,6 +274,14 @@ AirPlay keep working, and Home Assistant reaches it from IoT through two narrow 
 ports, one for the wake packet. A fence keeps the TV itself away from the router's admin pages and from every other
 network. [`house/tv/README.md`](house/tv/README.md) has the router's side, the integration and the turn-on automation.
 
+## The floor lamp
+
+Arco, the living room's Flos Arco, is switched by a Tuya Wi-Fi plug (a GHome Smart mini plug) that runs on the local
+network through Tuya Local, with a fixed address on the IoT network. Home Assistant shows it as a light, the voice
+agent switches it ("Hey Red, turn on Arco"), and on the Digital Twin it has a tile with the second floor and the lamp
+itself: the Arco's shade in the 3D model glows warm while it is on.
+[`house/floor-lamp/README.md`](house/floor-lamp/README.md) has the steps, the tile and the 3D binding.
+
 ---
 
 ## Layout
@@ -298,6 +306,8 @@ house/
   redrig/            the agent rig in Home Assistant: the guide, the sensors package and the laptop's compute
   tv/                the TV from Home Assistant across networks: the guide (router and integration)
                      and the turn-on automation
+  floor-lamp/        the living room's floor lamp on a Tuya smart plug, local through Tuya Local:
+                     the guide, the dashboard tile and the 3D binding for the lamp's shade
 greenhouse/
   esphome/           node firmware: tier nodes + utility node
   ha/                the interface: the Greenhouse panel card, the Jetson package, the view,
