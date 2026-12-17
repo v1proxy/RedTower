@@ -326,6 +326,14 @@
                     "color": "#555555"
                 }
             ]
+        },
+        {
+            "entity": "binary_sensor.garage_door",
+            "type3d": "hide",
+            "object_id": "<garage_door>",
+            "hide": {
+                "state": "on"
+            }
         }
     ],
     "view_layout": {
@@ -350,6 +358,17 @@
                 },
                 {
                     "object_id": "car_polestar_tail"
+                }
+            ]
+        },
+        {
+            "object_group": "garage_door",
+            "objects": [
+                {
+                    "object_id": "garage_door_l1"
+                },
+                {
+                    "object_id": "garage_door_l2"
                 }
             ]
         }

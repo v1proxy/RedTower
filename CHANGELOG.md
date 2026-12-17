@@ -14,6 +14,36 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
+## 0.20.1 – 2026-12-17
+
+**The garage door, open or closed.** A Zigbee tilt sensor on the garage door tells Home Assistant whether the door is
+open, and the 3D card hides the closed door while it is. Nothing on a built unit changes.
+
+### Added
+
+- `house/floorplan/card/card_config.json`: the object group `garage_door` (`garage_door_l1`, `garage_door_l2`) and the
+  card's fifteenth binding, `binary_sensor.garage_door` with `type3d: hide`, so the door is hidden while the sensor
+  reads open.
+- `house/floorplan/README.md`, 11.4b: the sensor (a ThirdReality 3RDTS01056Z on ZHA), pairing it with the house
+  disarmed, Show as Garage door in the Garage area, and the binding.
+
+### Changed
+
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.20.1. The greenhouse panel itself is
+  unchanged, and `redtower-ui.js` stays 2.3.2.
+
+### On Red Tower, outside the repository
+
+- The sensor is paired as Garage Door in the Garage area (`binary_sensor.garage_door`, shown as a garage door) and
+  has its tile in RedSec; the binding is live on the Digital Twin.
+- It joined while the house was armed and read open, so the alarm went off: hence the first step in 11.4b.
+
+### Not included
+
+- The model step that hangs the closed door in the garage opening (`garage_door_l1`, `garage_door_l2`) and the
+  `objfile` it produces. Red Tower's own model has the door since Nov 28; a model built from the scripts here does
+  not, so it has no door for this binding to hide.
+
 ## 0.20.0 – 2026-12-13
 
 **Arco, the living room's floor lamp, on a smart plug.** The Flos Arco is switched by a Tuya Wi-Fi plug that runs on

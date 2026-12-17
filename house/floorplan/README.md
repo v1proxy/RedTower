@@ -330,6 +330,29 @@ A label template can read other entities through `document.querySelector('home-a
 
 [![The Polestar row on the Home tab](../../docs/house/polestar-row.png)](../../docs/house/polestar-row.png)
 
+### 11.4b The garage door, open or closed
+
+A tilt sensor on the door's top section tells Home Assistant whether the garage door is open. Red Tower uses a ThirdReality Zigbee garage door tilt sensor (3RDTS01056Z, two AAA cells) on ZHA.
+
+1. Disarm the house first. The alarm in 11.6 takes every `door`, `window`, `opening` and `garage_door` sensor while the house is armed, and a sensor that joins reading open is a break-in: on Red Tower the pairing sounded the siren.
+2. Settings > Devices & services > Zigbee Home Automation > **Add device**, then hold the sensor's reset button for 5 seconds, until its LED blinks fast. It joins within a minute or two.
+3. Name the device (here "Garage Door", so the entity is `binary_sensor.garage_door`), put it in the Garage area and set the entity's **Show as** to Garage door. In the Garage area it is drawn in the garage in 11.5 and counts for the alarm while the house is armed.
+4. Stick it upright on the door's top section, the one that tips first, and run the door once: closed reads Closed, open reads Open.
+5. In the 3D card, the closed door is an object group hidden while the sensor reads open:
+
+```yaml
+object_groups:
+  - object_group: garage_door
+    objects: [ {object_id: garage_door_l1}, {object_id: garage_door_l2} ]
+entities:
+  - entity: binary_sensor.garage_door
+    object_id: "<garage_door>"
+    type3d: hide
+    hide: { state: "on" }
+```
+
+`garage_door_l1` and `garage_door_l2` are the closed door in the opening, as two objects because the 4 ft plan cut passes through it: the lower half belongs to the ground level and the upper half to the second. The binding needs both in the model. The Blender step that hangs them is not in this repository yet, so a model built from the scripts here has no door to hide.
+
 ### 11.5 Sensors in 3D (`sec_patch.js`)
 
 [![Smoke in the kitchen, the balcony door open and motion in the living room, with the roof and the third floor hidden](../../docs/house/3d-security.png)](../../docs/house/3d-security.png)
