@@ -1,5 +1,9 @@
 # Arco on the Red Tower dashboard. Two pieces, both on the Digital Twin view; the dashboard itself lives in
 # Home Assistant (storage mode): paste them in its raw configuration editor.
+#
+# Since 0.21.0 light.living_room_arco is the lamp's Zigbee colour bulb, which took the entity id over from the
+# smart plug's light (README, section 8). Both pieces below are unchanged: the tile's dialog gained brightness,
+# colour temperature and colour, and the shade still shows one warm colour while the lamp is on.
 
 # 1. The tile, in the dashboard's own button-card template (rt_metric: house/dashboard/README.md),
 #    with the second floor's tiles (rt_floor 1), after Mars and before the "Third floor" header.

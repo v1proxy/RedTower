@@ -6,7 +6,7 @@ An indoor greenhouse that an AI agent tends, written down so anyone can build
 one. It scales from a 600 mm closet bay to a 3 m room wall: build the size your
 space allows, with only the modules you want.
 
-![design version](https://img.shields.io/badge/design-0.20.1-1d4ed8)
+![design version](https://img.shields.io/badge/design-0.21.0-1d4ed8)
 [![license](https://img.shields.io/badge/license-MIT-5b6770)](LICENSE)
 
 [![Maag, the reference m build, rendered from the design's own 3D model](docs/booklets/cover.jpg)](docs/booklets/README.md)
@@ -276,11 +276,13 @@ network. [`house/tv/README.md`](house/tv/README.md) has the router's side, the i
 
 ## The floor lamp
 
-Arco, the living room's Flos Arco, is switched by a Tuya Wi-Fi plug (a GHome Smart mini plug) that runs on the local
-network through Tuya Local, with a fixed address on the IoT network. Home Assistant shows it as a light, the voice
-agent switches it ("Hey Red, turn on Arco"), and on the Digital Twin it has a tile with the second floor and the lamp
-itself: the Arco's shade in the 3D model glows warm while it is on.
-[`house/floor-lamp/README.md`](house/floor-lamp/README.md) has the steps, the tile and the 3D binding.
+Arco, the living room's Flos Arco, has a Zigbee colour bulb (a ThirdReality ZL1, paired straight to Home Assistant)
+fed by a Tuya Wi-Fi plug (a GHome Smart mini plug) that runs on the local network through Tuya Local, with a fixed
+address on the IoT network. The bulb is the light in Home Assistant, dimmed and coloured from its tile; the plug
+stays on, hidden. The voice agent switches it ("Hey Red, turn on Arco"), and on the Digital Twin it has a tile with
+the second floor and the lamp itself: the Arco's shade in the 3D model glows warm while it is on.
+[`house/floor-lamp/README.md`](house/floor-lamp/README.md) has the steps for the plug and for the bulb, the tile and
+the 3D binding.
 
 ---
 
@@ -306,7 +308,7 @@ house/
   redrig/            the agent rig in Home Assistant: the guide, the sensors package and the laptop's compute
   tv/                the TV from Home Assistant across networks: the guide (router and integration)
                      and the turn-on automation
-  floor-lamp/        the living room's floor lamp on a Tuya smart plug, local through Tuya Local:
+  floor-lamp/        the living room's floor lamp: a Zigbee colour bulb on a Tuya smart plug, both local:
                      the guide, the dashboard tile and the 3D binding for the lamp's shade
 greenhouse/
   esphome/           node firmware: tier nodes + utility node
