@@ -1,14 +1,20 @@
-# Arco: the floor lamp on a smart plug, local in Home Assistant
+# Arco: the floor lamp, a Zigbee colour bulb on a smart plug, local in Home Assistant
 
-Red Tower's living room lamp is a Flos Arco, switched by a GHome Smart mini plug: model WP3, round, US, 10 A and
-1200 W at most, Wi-Fi on 2.4 GHz only, and Tuya inside (the GHome, Smart Life and Tuya apps all run it). In Home
-Assistant the lamp is called **Arco**. It runs on the local network through
-[Tuya Local](https://github.com/make-all/tuya-local), it is a light rather than a switch, it answers to the voice
-agent, and on the Digital Twin it has a tile and the lamp itself: the Arco's shade in the 3D model glows while it is
-on.
+Red Tower's living room lamp is a Flos Arco. In Home Assistant it is called **Arco**, and it was set up in two steps;
+the guide follows them.
 
-The steps fit any Tuya Wi-Fi plug; only the names change. A plug is the simple case for Tuya Local: one switch, and
-the Tuya cloud is used once, at setup, to fetch the plug's local key.
+- **The plug (sections 2 to 7).** A GHome Smart mini plug switches the lamp: model WP3, round, US, 10 A and 1200 W
+  at most, Wi-Fi on 2.4 GHz only, and Tuya inside (the GHome, Smart Life and Tuya apps all run it). It runs on the
+  local network through [Tuya Local](https://github.com/make-all/tuya-local), it is a light rather than a switch, it
+  answers to the voice agent, and on the Digital Twin it has a tile and the lamp itself: the Arco's shade in the 3D
+  model glows while it is on. With an ordinary bulb in the lamp, this is the whole setup.
+- **The bulb (section 8, since 0.21.0).** A Zigbee colour bulb in the lamp's socket adds dimming, colour temperature
+  and colour. The bulb takes over the name Arco and the entity id the plug's light had, so the tile, the 3D binding
+  and the voice agent drive the bulb without being touched. The plug stays on, hidden, as **Arco Plug**.
+
+The steps fit any Tuya Wi-Fi plug and any Zigbee bulb; only the names change. A plug is the simple case for Tuya
+Local: one switch, and the Tuya cloud is used once, at setup, to fetch the plug's local key. A Zigbee bulb needs no
+cloud at all.
 
 ## 1. What is here
 
@@ -83,7 +89,7 @@ answered "Yes, Arco is on in the Living Room."
   `rt_metric` template (`house/dashboard/README.md`). It hides with the floor like the others.
 - **The lamp in 3D:** a binding on the Digital Twin's 3D card for `light_living_arco`, the Arco's shade in the model
   (`house/floorplan/blender/furnish_living.py`). The shade turns warm, `#FFC477` (the colour of the house's lit
-  windows), while the lamp is on, goes back to its own steel, `#7B8187`, while it is off, and grey while the plug is
+  windows), while the lamp is on, goes back to its own steel, `#7B8187`, while it is off, and grey while the lamp is
   unavailable. Double-click it for the lamp's controls. The card gives the shade its own copy of the material, so
   the arc, which shares it, keeps its colour. With the roof and the third floor turned off, the glow sits over the
   sofa next to the bookcase.
@@ -93,8 +99,78 @@ comes from the light's colour attributes, so an on/off plug lights the room whit
 and directional lights at full strength a point light washes the room out. A coloured shade reads as "on" at any
 zoom. `house/floorplan/README.md`, section 11.3, has the card's options.
 
-## 8. Notes
+## 8. A colour bulb in the lamp
 
-- **2.4 GHz only:** pair it with the phone on a network that has 2.4 GHz.
+A smart bulb has to stay powered: switched off at the plug it drops off the Zigbee network, and Home Assistant shows
+it unavailable until the plug is back on. So once the bulb is in, the roles swap. The bulb is the lamp; the plug only
+keeps it powered.
+
+Red Tower's bulb is a ThirdReality Smart Color Bulb ZL1 (model 3RCB01057Z): A19, E26, 800 lm, Zigbee 3.0. It pairs
+straight to Home Assistant's Zigbee radio (ZHA, on a Home Assistant Yellow), with no bridge and no cloud, and it is a
+Zigbee router, so it also extends the mesh for the sensors around it. Home Assistant reports white from 2202 to
+7042 K, and colour. At 800 lm it is about a 60 W bulb: dimmer than the lamp was with a 100 W bulb.
+
+### 8.1 Pair it
+
+1. Leave the plug on and screw the bulb in.
+2. **Settings > Devices & services > Zigbee Home Automation > Add device.** A ZL1 is in pairing mode for 3 minutes
+   after it is powered for the first time: it flashes warm white, cool white, red, green and blue, then stays warm
+   white. If Add device is open in that time, it joins by itself.
+3. If the bulb has been on for longer, reset it: five power cycles in a row. The plug can do them, so nobody has to
+   reach for the lamp. On Red Tower the plug was switched off and on five times, 1.5 s each way, Add device was
+   opened again, and the bulb joined within 30 seconds. Red Tower sent the ten calls one by one; written down as a
+   script, they are:
+
+   ```yaml
+   sequence:
+     - repeat:
+         count: 5
+         sequence:
+           - action: switch.turn_off
+             target: { entity_id: switch.living_room_arco }
+           - delay: { milliseconds: 1500 }
+           - action: switch.turn_on
+             target: { entity_id: switch.living_room_arco }
+           - delay: { milliseconds: 1500 }
+   ```
+
+4. The bulb comes in under its maker's name, with `light.third_reality_inc_3rcb01057z` and its settings. Leaving the
+   Add device page closes joining.
+
+### 8.2 Hand the lamp over to the bulb
+
+In this order, because the bulb takes the entity id the plug's light holds:
+
+1. **The plug.** Rename the device to **Arco Plug**, its switch to `switch.living_room_arco_plug` and its light to
+   `light.living_room_arco_plug`. Hide that light (**⚙ > Visible** off) and take it out of Assist. Switch as X
+   follows its switch to the new id by itself.
+2. **The bulb.** Name the device **Arco**, put it in the Living Room, and rename its entities from
+   `third_reality_inc_3rcb01057z` to `living_room_arco`: the light becomes `light.living_room_arco`.
+3. **Voice.** The bulb's light is the one exposed to Assist. On Red Tower it came in exposed.
+
+Everything that used `light.living_room_arco` now drives the bulb, with nothing else edited: the tile, the shade in
+3D, "Hey Red, turn on Arco". Asked "is Arco on", Red now answers "Yes, Arco is on at full brightness in the Living
+Room."
+
+The plug stays on. Hidden, it is left out of room-wide light commands and of the voice agent; switching it off from
+its own page still cuts the lamp, and the bulb with it.
+
+### 8.3 After a power cut
+
+`select.living_room_arco_power_on_behavior` comes as **On**: the lamp lights whenever power returns, at night too.
+**PreviousValue** brings it back the way it was.
+
+### 8.4 On the dashboard
+
+Nothing changes in `ha/dashboard-cards.yaml`: the entity id is the same. The tile opens the light's own dialog, which
+now has brightness, colour temperature and colour. The shade in 3D still turns the one warm `#FFC477` while the lamp
+is on, whatever colour the bulb shows.
+
+## 9. Notes
+
+- **2.4 GHz only:** pair the plug with the phone on a network that has 2.4 GHz.
 - **Load:** 10 A and 1200 W at most. Right for a lamp, not for a heater.
 - **Home Assistant's own Tuya integration** is not needed. On Red Tower it stays disabled.
+- **The bulb's firmware:** ZHA offers updates on `update.living_room_arco_firmware`. Red Tower's bulb came with
+  0x00000042 and is offered 0x0000004a; it is not installed yet.
+- **Signal:** at pairing the bulb read LQI 144 to 148 and RSSI -74 to -75 dBm.

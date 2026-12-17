@@ -14,6 +14,47 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
+## 0.21.0 – 2026-12-17
+
+**Arco gets a colour bulb.** A Zigbee colour bulb in the Flos Arco's socket adds dimming, colour temperature and
+colour to the living room's floor lamp. The bulb takes over the lamp's name and its entity id, so the tile, the 3D
+binding and the voice agent drive it unchanged, and the smart plug stays on, hidden. A new capability on the floor
+lamp; nothing on a built unit changes.
+
+### Added
+
+- `house/floor-lamp/README.md`, section 8: a Zigbee colour bulb in a lamp on a smart plug (on Red Tower a ThirdReality
+  Smart Color Bulb ZL1, 3RCB01057Z, on ZHA). Pairing it; the factory reset done through the plug when the bulb's
+  3 minutes of pairing mode have passed (five power cycles, as a script); handing the name Arco and
+  `light.living_room_arco` over from the plug's light to the bulb; voice; the power-on behaviour; and what the
+  dashboard gains.
+
+### Changed
+
+- `house/floor-lamp/README.md`: the introduction tells the two steps apart, the plug and then the bulb. The notes are
+  now section 9 and name the bulb's firmware entity and its signal at pairing.
+- `house/floor-lamp/ha/dashboard-cards.yaml`: comments only. The tile and the binding are the same YAML; the entity
+  behind them is now the bulb.
+- `README.md`: the floor lamp's section and its line in the layout.
+- `house/floorplan/README.md`: the living room's furniture and the note on lights say that the Arco has a colour bulb
+  and kept its coloured shade.
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.21.0. The greenhouse panel itself is
+  unchanged, and `redtower-ui.js` stays 2.3.2.
+
+### On Red Tower, outside the repository
+
+- The bulb is paired on ZHA as Arco in the Living Room: `light.living_room_arco`, exposed to Assist, power-on
+  behaviour PreviousValue. It joined after a reset through the plug.
+- The plug is Arco Plug, `switch.living_room_arco_plug` and `light.living_room_arco_plug`, hidden, out of Assist and
+  left on. Its address and its Tuya Local setup are as in 0.20.0.
+- The dashboard was not edited: the tile and the shade's binding follow the entity id.
+
+### Not included
+
+- The shade in 3D does not follow the bulb's colour: it is the same warm `#FFC477` whenever the lamp is on.
+- Nothing switches the plug back on if it is switched off; the bulb is unavailable until it is.
+- The bulb's firmware update (0x00000042 to 0x0000004a) is offered and not installed.
+
 ## 0.20.1 – 2026-12-17
 
 **The garage door, open or closed.** A Zigbee tilt sensor on the garage door tells Home Assistant whether the door is
