@@ -14,6 +14,38 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
+## 0.21.1 – 2026-12-18
+
+**The TV's Power button switches it off, and the TV guide has the step it was missing.** A Samsung TV takes remote
+control only from its own network, so with Home Assistant on another one no key reached the TV, the power-off
+included, while its state and turn-on kept working and hid the problem. An outbound NAT mapping on pfSense fixes it.
+A correction to the guide; nothing on a built unit changes.
+
+### Changed
+
+- `house/tv/README.md`: section 5 adds the outbound NAT mapping (Hybrid mode; Home Assistant's connections to the
+  TV's control ports leave from pfSense's own address on the TV's network) and why it is needed. Section 6 says when
+  the TV asks to allow Home Assistant, and that it can ask once more after a move. Section 7 checks the keys and the
+  power-off instead of the media player's state, which reads on across networks even while every key is refused, and
+  records turn-on from standby as checked. Section 8 says the keys depend on the mapping.
+- `README.md`: the TV's section names the mapping, and its Power button turns the TV on and off.
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.21.1. The greenhouse panel itself is
+  unchanged, and `redtower-ui.js` stays 2.3.2.
+
+### On Red Tower, outside the repository
+
+- pfSense: outbound NAT went from Automatic to Hybrid, with its two automatic rules unchanged, and one mapping on
+  TRUSTED: TCP from `HomeAssistant` to `SamsungTV` on `SamsungTV_Ports`, translated to the TRUSTED address ("Masquerade
+  Home Assistant to the Samsung TV: the TV refuses remote control from other subnets").
+- The TV asked to allow Home Assistant at the first connection through the mapping. It was allowed, and the
+  integration stored the new token.
+- Checked on Dec 18: `media_player.turn_off` put the TV in standby twice (within 7 and 9 seconds),
+  `media_player.turn_on` woke it in about 5 seconds less than two minutes after it went off, and `KEY_INFO` reached it.
+
+### Not included
+
+- The volume level is still empty: the entry keeps the TV's old renderer address (section 8 of the guide).
+
 ## 0.21.0 – 2026-12-17
 
 **Arco gets a colour bulb.** A Zigbee colour bulb in the Flos Arco's socket adds dimming, colour temperature and

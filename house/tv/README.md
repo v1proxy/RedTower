@@ -6,11 +6,14 @@ network, and its Power button turns the TV on and off.
 
 The TV lives on the trusted network, with the phones, so casting and AirPlay keep working. Home Assistant lives on
 the IoT network. This module is how Home Assistant reaches the TV there while opening as little as possible: one
-pfSense rule for the TV's control ports, one for the wake packet that turns it on, a fixed address for both to point
-at, and a fence that keeps the TV itself away from the router's admin pages and from every other network.
+pfSense rule for the TV's control ports, one for the wake packet that turns it on, an outbound NAT mapping so that the
+TV takes Home Assistant for a device on its own network (a Samsung TV refuses remote control from any other), a fixed
+address for all three to point at, and a fence that keeps the TV itself away from the router's admin pages and from
+every other network.
 
-The steps fit any Samsung TV the Samsung Smart TV integration supports, and the pattern (two narrow rules in, a fence
-around the device) fits any device that has to stay on a different network than Home Assistant.
+The steps fit any Samsung TV the Samsung Smart TV integration supports, and the pattern (two narrow rules in, a NAT
+mapping where the device only trusts its own network, a fence around it) fits any device that has to stay on a
+different network than Home Assistant.
 
 ## 1. What is here
 
@@ -64,7 +67,7 @@ address the TV already has by splitting the pool around it. Red Tower kept 192.1
 192.168.20.100 to .200, became .100 to .116 and, under **Additional Pools**, .118 to .200. Save both pools and the
 mapping, then **Apply Changes** once. No lease changed.
 
-## 5. Two rules for Home Assistant, and a fence for the TV (pfSense)
+## 5. Two rules and a NAT mapping for Home Assistant, and a fence for the TV (pfSense)
 
 **Firewall > Aliases:**
 
@@ -82,6 +85,29 @@ mapping, then **Apply Changes** once. No lease changed.
 | Pass | UDP | `HomeAssistant` | `SamsungTV` | 9 |
 
 The TV's replies travel back on the state pfSense keeps for each connection, so nothing opens from the TV's side.
+
+**Firewall > NAT > Outbound.** A Samsung TV takes remote control only from its own network. A connection from any
+other gets `ms.channel.timeOut` a fraction of a second after it opens, and the TV shows nothing, not even the pop-up
+that asks to allow a new device (the integration's documentation warns about this too). So pfSense passes Home
+Assistant's connections on to the TV from its own address on the TV's network, and the TV sees a neighbour. Set
+**Mode** to **Hybrid Outbound NAT rule generation** and **Save**: the automatic rules that take every network to the
+internet stay as they are. Then **Add** a mapping:
+
+| Field | Value |
+|---|---|
+| Interface | the TV's network (TRUSTED on Red Tower) |
+| Protocol | TCP |
+| Source | Network, `HomeAssistant` / 32 |
+| Destination | Network, `SamsungTV` / 32, port `SamsungTV_Ports` |
+| Translation | Address: **Interface Address** |
+
+Then **Apply Changes**. Only Home Assistant's own connections to those ports are rewritten: nothing new reaches the
+TV, and the TV still reaches nothing internal. Their replies also travel back on the connections' state, so the fence
+below doesn't stop them.
+
+Without the mapping everything else looks right, which hides the problem. The info page answers across networks, so
+Home Assistant shows the TV on and off correctly, and the wake packet turns it on. Only the keys fail, the power-off
+included.
 
 **On the TV's network** (trusted), at the top, in this order. This is the fence:
 
@@ -102,9 +128,11 @@ an mDNS reflector (Avahi, on Red Tower) still announces the TV to Home Assistant
 ## 6. Home Assistant
 
 1. **Samsung Smart TV:** **Settings > Devices & services > Add integration > Samsung Smart TV**, with the TV's
-   address, and allow Home Assistant on the TV when it asks. If the TV is already set up on another address, open its
-   entry's **⋮ > Reconfigure** and type the new one: the pairing is kept, and the TV doesn't ask again. On Red Tower
-   the entities are `media_player.tv1_2` and `remote.tv1_2`, the defaults of `rt-remote-card`.
+   address, and allow Home Assistant on the TV when it asks. Across networks it asks only once the NAT mapping of
+   section 5 is in place. If the TV is already set up on another address, open its entry's **⋮ > Reconfigure** and
+   type the new one. The entry keeps its token, but the TV can still ask once more (Red Tower's did, the first time
+   Home Assistant reached it through the mapping): allow it, and the integration stores the new token by itself. On
+   Red Tower the entities are `media_player.tv1_2` and `remote.tv1_2`, the defaults of `rt-remote-card`.
 2. **Wake on LAN:** **Add integration > Wake on LAN**, with the TV's Wi-Fi MAC, the **TV's own address as the
    broadcast address**, and port 9. It gives a button that wakes the TV, and makes the
    `wake_on_lan.send_magic_packet` action available to automations.
@@ -118,14 +146,22 @@ TV's address, through the router.
 
 ## 7. Check
 
-- With the TV on, `media_player.tv1_2` reads on and the remote works.
-- While the TV is on, run `media_player.turn_on` on it from **Developer tools > Actions**: the automation shows a new
-  *Last triggered*, and the wake rule in pfSense (**Firewall > Rules**, the States column) counts a state. A wake
-  packet does nothing to a TV that is already on.
-- The fence: **Diagnostics > States**, filtered on the TV's address, still shows its internet connections, and the
+- **The keys.** With the TV on, run `remote.send_command` on `remote.tv1_2` with the command `KEY_INFO` from
+  **Developer tools > Actions**: the TV shows its info banner, or, the first time, asks to allow Home Assistant
+  (section 6). The media player reading on proves nothing here: the integration reads on and off from the info page,
+  which answers across networks even while every key is refused.
+- **Power-off.** Press Power on the Remote tab with the TV on: the TV goes dark within about 10 seconds and Home
+  Assistant keeps it off. If the TV stays on and Home Assistant flips back to on about half a minute later, the keys
+  are refused: set `homeassistant.components.samsungtv` and `samsungtvws` to debug (the `logger.set_level` action)
+  and look in the log for `ms.channel.timeOut` right after the connection opens. That is the missing NAT mapping
+  (section 5).
+- **Turn-on.** While the TV is on, run `media_player.turn_on` on it: the automation shows a new *Last triggered*, and
+  the wake rule in pfSense (**Firewall > Rules**, the States column) counts a state. A wake packet does nothing to a
+  TV that is already on. Then, with the TV off, press Power on the Remote tab. On Red Tower the TV woke in about 5
+  seconds, less than two minutes after it was switched off.
+- **The fence.** **Diagnostics > States**, filtered on the TV's address, still shows its internet connections, and the
   block rules' counters grow when it tries anything internal. On Red Tower the fence stopped its first try within
   minutes.
-- Then the real test: with the TV off, press Power on the Remote tab.
 
 ## 8. Known limits
 
@@ -134,6 +170,8 @@ TV's address, through the router.
   move the entry keeps the old renderer address (`ssdp_rendering_control_location`) and the volume level stays empty.
   Volume up, down and mute still work, as keys. Red Tower's entry still holds the TV's old IoT address; fixing it
   means editing the entry while Home Assistant is stopped.
-- **Turn-on from standby** depends on Power On with Mobile and on the TV keeping its Wi-Fi up while asleep. On Red
-  Tower the path is checked up to the TV (the automation runs, pfSense passes the packet), but the TV has not yet been
-  woken from standby this way.
+- **Turn-on from standby** depends on Power On with Mobile and on the TV keeping its Wi-Fi up while asleep (checked on
+  Red Tower, section 7).
+- **The keys depend on the mapping.** Every connection from Home Assistant reaches the TV from pfSense's address on
+  the TV's network. If the mapping goes, the keys stop again, with nothing on the TV's screen to say so, while its
+  state and turn-on keep working.
