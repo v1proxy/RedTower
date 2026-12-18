@@ -14,6 +14,34 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
+## 0.22.0 – 2026-12-18
+
+**The garage door tells you when it moves.** Every time the garage door opens or closes, a notification goes to the
+phone and then to the laptop, with the time, how long the door was open on a close, and who is home; tapping it
+opens RedSec. A new capability on the garage door sensor of 0.20.1; nothing on a built unit changes.
+
+### Added
+
+- `house/floorplan/ha/garage_door_alert.yaml`: the automation (`garage_door_alert`, queued). It fires on
+  `binary_sensor.garage_door` going from closed to open and from open to closed, not on changes to or from
+  unavailable. The phone (companion app, priority high) and the laptop (HTML5 push) each carry on if the other fails.
+  Run by hand it sends "Test · Garage door" with the door's current state, so it can be tested without moving the
+  door. It is separate from the alarm: it fires armed or not, and while armed the alarm takes the open door as before.
+- `house/floorplan/README.md`: step 6 of 11.4b (the notification, its wording, the test) and the file in the file
+  map.
+
+### Changed
+
+- `README.md`: the house in 3D mentions the garage door on the model and its notification.
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.22.0. The greenhouse panel itself is
+  unchanged, and `redtower-ui.js` stays 2.3.2.
+
+### On Red Tower, outside the repository
+
+- The automation was created on Dec 18 as Garage door - opened or closed (`automation.garage_door_opened_or_closed`).
+  A run by hand delivered "Test · Garage door closed / Closed at 16:13. Home: Vittorio." to the phone and the laptop
+  without errors. The open-for duration was checked against the sensor's last change. No real door cycle yet.
+
 ## 0.21.1 – 2026-12-18
 
 **The TV's Power button switches it off, and the TV guide has the step it was missing.** A Samsung TV takes remote

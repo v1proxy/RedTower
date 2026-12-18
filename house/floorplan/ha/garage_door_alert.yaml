@@ -1,0 +1,49 @@
+# The garage door alert: a notification every time the garage door opens or closes (a Home Assistant automation, as
+# it runs at Red Tower). Paste it into Settings > Automations > (new) > Edit in YAML, or put the list under
+# `automation:` in a package.
+# Needs: the garage door sensor, binary_sensor.garage_door (README.md, 11.4b); a phone with the Home Assistant
+# companion app (here notify.mobile_app_a024); a browser registered for HTML5 push notifications (here notify.laptop);
+# two people (here person.redtower as Vittorio and person.regina_amirova as Regina). Change those to your own.
+# It fires whether or not the house is armed. While it is armed, the alarm in 11.6 takes the open door as well.
+# Run it by hand (Run actions) to test it: it sends "Test · Garage door <its state now>".
+- id: garage_door_alert
+  alias: Garage door - opened or closed
+  description: "Notifies the phone, then the laptop, every time the garage door opens or closes: 'Garage door opened / Opened at 16:09. Home: Vittorio.' or 'Garage door closed / Closed at 16:12, after 3 min open. Nobody home.' Tapping it opens RedSec. Run by hand it sends a test with the door's current state."
+  mode: queued
+  max: 10
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.garage_door
+    from: 'off'
+    to: 'on'
+    id: opened
+  - trigger: state
+    entity_id: binary_sensor.garage_door
+    from: 'on'
+    to: 'off'
+    id: closed
+  conditions: []
+  actions:
+  - variables:
+      real: "{{ trigger is defined and trigger.to_state is defined and trigger.to_state is not none }}"
+      is_open: "{{ (trigger.to_state.state == 'on') if real else is_state('binary_sensor.garage_door','on') }}"
+      open_for: "{% if real %}{% set m = ((now() - trigger.from_state.last_changed).total_seconds() / 60) | round(0) | int %}{% if m < 60 %}{{ m }} min{% else %}{{ m // 60 }} h {{ m % 60 }} min{% endif %}{% endif %}"
+      who: "{% set ns = namespace(p=[]) %}{% if is_state('person.redtower','home') %}{% set ns.p = ns.p + ['Vittorio'] %}{% endif %}{% if is_state('person.regina_amirova','home') %}{% set ns.p = ns.p + ['Regina'] %}{% endif %}{{ ('Home: ' ~ (ns.p | join(', ')) ~ '.') if ns.p else 'Nobody home.' }}"
+  - action: notify.mobile_app_a024
+    continue_on_error: true
+    data:
+      title: "{{ '' if real else 'Test · ' }}Garage door {{ 'opened' if is_open else 'closed' }}"
+      message: "{{ 'Opened' if is_open else 'Closed' }} at {{ now().strftime('%H:%M') }}{% if real and not is_open %}, after {{ open_for }} open{% endif %}. {{ who }}"
+      data:
+        priority: high
+        ttl: 0
+        clickAction: /red-tower-new/security
+  - action: html5.send_message
+    continue_on_error: true
+    target:
+      entity_id: notify.laptop
+    data:
+      title: "{{ '' if real else 'Test · ' }}Garage door {{ 'opened' if is_open else 'closed' }}"
+      message: "{{ 'Opened' if is_open else 'Closed' }} at {{ now().strftime('%H:%M') }}{% if real and not is_open %}, after {{ open_for }} open{% endif %}. {{ who }}"
+      data:
+        url: /red-tower-new/security

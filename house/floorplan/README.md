@@ -353,6 +353,13 @@ entities:
 
 `garage_door_l1` and `garage_door_l2` are the closed door in the opening, as two objects because the 4 ft plan cut passes through it: the lower half belongs to the ground level and the upper half to the second. The binding needs both in the model. The Blender step that hangs them is not in this repository yet, so a model built from the scripts here has no door to hide.
 
+6. For a notification every time the door opens or closes, add the automation in [`ha/garage_door_alert.yaml`](ha/garage_door_alert.yaml). It goes to the phone first, then to a browser registered for HTML5 push (each step carries on if the other fails), says when, how long the door was open on a close, and who is home, and opens RedSec when tapped:
+
+   > **Garage door closed**
+   > Closed at 16:12, after 3 min open. Nobody home.
+
+   It fires whether or not the house is armed; while armed, the alarm in 11.6 takes the open door as well. Run it by hand (Run actions) to test it: it sends "Test · Garage door" and the door's state now, so nothing has to move. Change the notify targets and the two people to your own.
+
 ### 11.5 Sensors in 3D (`sec_patch.js`)
 
 [![Smoke in the kitchen, the balcony door open and motion in the living room, with the roof and the third floor hidden](../../docs/house/3d-security.png)](../../docs/house/3d-security.png)
@@ -504,6 +511,7 @@ house/floorplan/
   ha/
     custom_templates/red_tower_alarm.jinja   what counts as an alarm
     packages/red_tower_alarm.yaml            binary_sensor.red_tower_alarm
+    garage_door_alert.yaml                   the notification when the garage door opens or closes
   preview/                      headless card renderer (states_security.json, states_alarm.json)
 docs/house/                     the screenshots in this guide
 
