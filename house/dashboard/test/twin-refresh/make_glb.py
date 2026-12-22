@@ -1,0 +1,20 @@
+# Stand-in model for the headless test: a tower and an east block in cm, split into lvl000..lvl003 like redtower.glb.
+import trimesh, numpy as np
+scene = trimesh.Scene()
+def box(name, x0, x1, y0, y1, z0, z1, rgb):
+    m = trimesh.creation.box(extents=(x1-x0, y1-y0, z1-z0))
+    m.apply_translation(((x0+x1)/2, (y0+y1)/2, (z0+z1)/2))
+    m.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(name=name+'_m', baseColorFactor=list(rgb)+[255], metallicFactor=0.0, roughnessFactor=0.9))
+    scene.add_geometry(m, node_name=name, geom_name=name)
+RED=(122,8,10); GREY=(174,178,183); WOOD=(207,175,130); CON=(156,152,144); SITE=(40,30,20)
+box('lvl000site', -200, 2000, -5, 0, -200, 1200, SITE)
+box('lvl000room_garage', 1100, 1640, 0, 4, 80, 730, CON)
+box('lvl000tower_l1', 370, 1095, 0, 274, 85, 735, RED)
+box('lvl000east_l1', 1095, 1650, 0, 274, 85, 735, GREY)
+box('lvl001room_kitchen', 380, 1090, 274, 278, 90, 730, WOOD)
+box('lvl001tower_l2', 370, 1095, 274, 548, 85, 735, RED)
+box('lvl001east_l2', 1095, 1650, 274, 548, 85, 735, GREY)
+box('lvl002tower_l3', 370, 1095, 548, 822, 85, 735, RED)
+box('lvl003roof', 370, 1095, 822, 840, 85, 735, GREY)
+scene.export('redtower.glb')
+print('ok')

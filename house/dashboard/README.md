@@ -105,6 +105,21 @@ On a phone the Digital Twin tab is all 3D model, and the model takes every touch
 scroll: a small down arrow at the bottom centre of the model (phones only, 600 px wide or less, or a phone on its
 side) scrolls the page so the floors' tiles sit under the header.
 
+The 3D card sizes its picture when the model finishes loading, and skips that step when its box kept the size it
+had at the card's last build; on a normal (not panel) view it never watches its box either. So after a change to
+the dashboard, or when the box changes size, the model could stay stretched and pixelated until a full reload.
+Part C of `redtower-ui.js` (`src/rt-twin.js`) keeps the picture sized to its box, from outside the card's file, with
+one option on the 3D card:
+
+| `refresh` | what happens when the picture stops matching its box |
+|---|---|
+| `auto` (default) | it is sized again at once, so the stretched model never shows; if WebGL was lost, the cover below comes up |
+| `button` | a cover comes up: the last good frame of the model, kept on each device every two minutes while it is right (else `/local/floor3d/twin-still.jpg`), with a **Refresh model** button in the middle that sizes the picture again, or rebuilds the 3D view if WebGL was lost |
+
+In both modes an alarm (the card's `security_alarm_entity`, default `binary_sensor.red_tower_alarm`) refreshes the
+model at once, so the alarm view is never covered. `test/twin-refresh/` checks every case headless with a stand-in
+model.
+
 ### In and out (`rt-io-card`)
 
 What comes into the house on the left, what goes out on the right, each a treemap. A square with no reading is

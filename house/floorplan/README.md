@@ -479,6 +479,7 @@ Then upload the new GLB and bump `objfile: redtower.glb?v=...`.
 | Blender previews are blank | Camera `clip_end` 100 in a cm scene | `clip_end = 100000` |
 | Labels and room planes pile up in one corner after switching tabs | Card model cache shares geometry between clones | `axo_patch.js` copies the geometry |
 | Labels squashed and blurry | Stock card draws a 56 px canvas and stretches it to a fixed box | `ui_patch.js`: 4x canvas, box follows the text |
+| Model stretched and pixelated after a dashboard change, until a full reload | A rebuilt card skips sizing its picture when its box kept its size (it stays 300 x 150 with a square camera), and on a normal view the card never watches its box | Part C of the dashboard's `redtower-ui.js` sizes it again ([`../dashboard`](../dashboard/README.md), option `refresh`) |
 | White label text looks grey | Labels go through the scene's tone mapping (exposure 0.6) | `ui_patch.js`: labels not tone-mapped |
 | A colour lands on the wrong part | No family names in the export | Select by geometry: connected pieces, boxes, sky rays (`repaint5.py`) |
 | Staging files from Documents fails with "hardlinked" | Google Drive for desktop links files while it uploads them | Wait a minute, or copy the file |

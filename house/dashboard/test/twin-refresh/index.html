@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}#host{width:100vw;height:calc(100vh - 104px);position:relative}#host.hide{display:none}</style></head>
+<body><div id="host"></div>
+<home-assistant id="ha"></home-assistant>
+<script type="module">
+const ha=document.getElementById('ha'); ha.attachShadow({mode:'open'}); ha.shadowRoot.innerHTML='<home-assistant-main></home-assistant-main>';
+const mn=ha.shadowRoot.querySelector('home-assistant-main'); mn.attachShadow({mode:'open'}); mn.shadowRoot.innerHTML='<ha-drawer><partial-panel-resolver><ha-panel-lovelace></ha-panel-lovelace></partial-panel-resolver></ha-drawer>';
+const pl=mn.shadowRoot.querySelector('ha-panel-lovelace'); pl.attachShadow({mode:'open'}); pl.shadowRoot.innerHTML='<hui-root></hui-root>';
+const hr=pl.shadowRoot.querySelector('hui-root'); hr.attachShadow({mode:'open'}); hr.shadowRoot.innerHTML='<hui-view></hui-view>';
+const params = new URLSearchParams(location.search);
+if (params.get('fix')) { window.__RT_TWIN_TEST = { log: true }; await import('./redtower-ui.js'); }
+await import('./floor3dpro-axo-card.js');
+const cfg = await (await fetch('cfg.json')).json();
+const states = await (await fetch('st.json')).json();
+const hass = { states, entities:{}, devices:{}, areas:{}, themes:{darkMode:true}, language:'en', locale:{language:'en'}, localize:(k)=>k, callService:()=>{}, callWS: async()=>({}), user:{is_admin:true}, config:{unit_system:{temperature:'°F'}}, connection:{subscribeEvents:()=>()=>{}} };
+window.__hass = hass;
+await customElements.whenDefined('floor3dpro-axo-card');
+const host = document.getElementById('host');
+if (params.get('hidden')) host.classList.add('hide');
+const card = document.createElement('floor3dpro-axo-card');
+if (params.get('fix') === 'button') cfg.refresh = 'button';
+card.setConfig(cfg);
+card.hass = hass;
+// mount the card inside hui-view like Lovelace does, the host div is its box
+hr.shadowRoot.querySelector('hui-view').appendChild(host);
+host.appendChild(card);
+window.__card = card; window.__host = host;
+window.__stat = () => { const r = card._renderer, c = r && r.domElement, b = c && c.parentElement; return r ? { buf: [c.width, c.height], css: [c.clientWidth, c.clientHeight], box: [b.clientWidth, b.clientHeight], pr: r.getPixelRatio(), aspect: +card._camera.aspect.toFixed(3), want: +(b.clientWidth / b.clientHeight).toFixed(3) } : null; };
+</script></body></html>

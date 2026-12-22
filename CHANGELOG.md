@@ -14,6 +14,50 @@ is stamped with it.
 Anyone who built against an older version should be able to read down to their
 version and see exactly what would have to change.
 
+## 0.23.0 – 2026-12-22
+
+**The Digital Twin stays sharp.** After a change to the dashboard the 3D model could go stretched and pixelated until
+Home Assistant was restarted. Now its picture is sized again whenever it stops matching its box; with the new option
+`refresh: button` the last good frame of the model covers it instead, with a Refresh model button in the middle. A
+new capability on the dashboard; nothing on a built unit changes.
+
+### Fixed
+
+- The 3D card (floor3dpro-card) sizes its picture only when the model finishes loading, and skips that step when its
+  box has the same size as at its last build. A card rebuilt in place so kept the browser's default 300 x 150 px
+  picture with a square camera, stretched over the whole card. On a normal (not panel) view the card never watched
+  its box either, so a box that changed size kept the old picture.
+
+### Added
+
+- `house/dashboard/src/rt-twin.js`, part C of `redtower-ui.js` (2.3.3): resets the card's resize guard before every
+  rebuild, watches the card's box, and checks once a second that the picture, its camera and its box agree. Option
+  `refresh` on the 3D card: `auto` (default) sizes it again at once; `button` shows the cover (the last good frame,
+  kept on each device every two minutes, else `/local/floor3d/twin-still.jpg`) with a Refresh model button that sizes
+  it again, or rebuilds the 3D view if WebGL was lost. An alarm refreshes at once in both modes. The card's own file
+  is unchanged.
+- `house/dashboard/test/twin-refresh/`: a headless check of every case (rebuild, a narrower box, WebGL lost, the
+  button, an alarm) on a stand-in model, built from the card HACS installed.
+
+### Changed
+
+- `house/dashboard/build.py` joins three parts; the dashboard README explains the option; the floor plan README's
+  gotchas list the symptom.
+- `VERSION`, the greenhouse panel's `CARD_VERSION` and its resource query are 0.23.0. The greenhouse panel itself is
+  unchanged.
+
+### On Red Tower, outside the repository
+
+- Part C was appended, byte for byte as in `src/rt-twin.js`, to the live `redtower-ui.js` (2.4.7, now 2.4.8, resource
+  `?v=2.4.8`) on Dec 22; the file before it is kept as `dashboard_backups/redtower-ui.v247-before-twin.js`. The 3D card
+  (resource version 16) is unchanged, and `refresh` stays at its default, `auto`.
+- Checked live on the laptop: before, a rebuild at the same size left the picture at 464 x 232 px with a square
+  camera (the stretch), and even a fresh load sized it 24 px narrower than its box. After, a fresh load and two
+  rebuilds keep 2140 x 1215 px with the box's aspect; a box narrowed to 1000 px and back is followed at once; with
+  `refresh: button` set in memory only, the cover showed the last good frame and one press of Refresh model brought
+  the model back. No console errors.
+- A good frame of the model was saved as `/local/floor3d/twin-still.jpg` for a device that has none of its own yet.
+
 ## 0.22.0 – 2026-12-18
 
 **The garage door tells you when it moves.** Every time the garage door opens or closes, a notification goes to the

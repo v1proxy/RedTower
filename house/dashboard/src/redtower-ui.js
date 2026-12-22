@@ -32,9 +32,12 @@
  *    While armed, a part of the alarm that doesn't work (a door, window or motion sensor, a camera, the siren...,
  *    unavailable or unknown) shows in red like an alarm, as its room and its opening with a chip, and the card reads
  *    "Armed / not nominal" in red. New options components and components_exclude.
+ * 2.3.3 (Dec 22): Digital Twin, part C (src/rt-twin.js): the 3D model no longer goes stretched and pixelated after a
+ *    change to the dashboard. The card's picture is sized again whenever it stops matching its box (option refresh:
+ *    auto, the default); with refresh: button, the last good frame covers it with a Refresh model button in the middle.
  */
 (() => {
-  const VERSION = "2.3.2";
+  const VERSION = "2.3.3";
   const DASH = "/red-tower-new";
   const BASE = "/local/redtower-ui/";
   const C = { ground: "#000000", raised: "#111113", rule: "#2A2C30", line: "#45474D", strong: "#C9CBCF", ink: "#F3F1EC",
